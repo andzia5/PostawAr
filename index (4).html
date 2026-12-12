@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Postaw to u siebie – AR</title>
+<script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
+<style>
+  :root { --bg:#0f1115; --card:#1a1d24; --txt:#eef0f4; --mut:#9aa1ad; --acc:#4f8cff; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui, sans-serif; background:var(--bg); color:var(--txt); }
+  header { padding:16px 20px; }
+  h1 { margin:0; font-size:1.4rem; }
+  header p { margin:4px 0 0; color:var(--mut); font-size:.9rem; }
+  model-viewer { width:100%; height:60vh; background:#20242c; }
+  .ar-btn { position:absolute; bottom:16px; left:50%; transform:translateX(-50%);
+    background:var(--acc); color:#fff; border:0; border-radius:24px; padding:12px 22px;
+    font-size:1rem; font-weight:600; }
+  main { padding:16px 20px 40px; max-width:900px; margin:auto; }
+  section { background:var(--card); border-radius:12px; padding:14px; margin-bottom:14px; }
+  h2 { font-size:1rem; margin:0 0 10px; }
+  .gallery { display:flex; gap:8px; flex-wrap:wrap; }
+  button.pick, label.upload, .row button { background:#2a2f3a; color:var(--txt); border:1px solid #3a404d;
+    border-radius:8px; padding:10px 14px; font-size:.95rem; cursor:pointer; }
+  button.pick.active { border-color:var(--acc); background:#22324f; }
+  input[type=file] { display:none; }
+  .row { display:flex; gap:8px; }
+  .row input { flex:1; background:#111318; color:var(--txt); border:1px solid #3a404d; border-radius:8px; padding:10px; }
+  select { background:#111318; color:var(--txt); border:1px solid #3a404d; border-radius:8px; padding:8px; }
+  .hint { color:var(--mut); font-size:.85rem; margin:8px 0 0; }
+  #status { color:var(--mut); font-size:.85rem; margin-top:8px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Postaw to u siebie</h1>
+  <p>Wybierz albo wgraj model 3D i kliknij „Zobacz w pokoju”</p>
+</header>
+
+<model-viewer id="mv"
+  src="https://modelviewer.dev/shared-assets/models/Astronaut.glb"
+  alt="Model 3D"
+  ar ar-modes="webxr scene-viewer quick-look" ar-scale="auto" ar-placement="floor"
+  camera-controls auto-rotate shadow-intensity="1" touch-action="pan-y">
+  <button slot="ar-button" class="ar-btn">Zobacz w pokoju</button>
+</model-viewer>
+
+<main>
+  <section>
+    <h2>Galeria</h2>
+    <div class="gallery" id="gallery"></div>
+  </section>
+
+  <section>
+    <h2>Twój własny przedmiot</h2>
+    <label class="upload">Wgraj plik .glb z telefonu lub komputera
+      <input type="file" id="file" accept=".glb,.gltf,model/gltf-binary">
+    </label>
+    <p class="hint">Modele znajdziesz np. na Sketchfab (pobierz jako GLB) albo zeskanujesz przedmiot telefonem w aplikacji do skanowania 3D.</p>
+    <div class="row" style="margin-top:10px">
+      <input id="url" type="url" placeholder="…albo wklej link do pliku .glb">
+      <button id="loadUrl">Wczytaj</button>
+    </div>
+    <div id="status"></div>
+  </section>
+
+  <section>
+    <h2>Diagnostyka</h2>
+    <div id="diag" class="hint" style="white-space:pre-line">Sprawdzanie…</div>
+    <div class="row" style="margin-top:10px">
+      <button id="webxrOnly">Spróbuj AR tylko przez Chrome (bez aplikacji Google)</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>Gdzie postawić?</h2>
+    <select id="placement">
+      <option value="floor">Na podłodze / stole</option>
+      <option value="wall">Na ścianie (obrazy, półki)</option>
+    </select>
+    <p class="hint">W trybie AR możesz obiekt przesuwać palcem, obracać dwoma palcami i zmieniać jego rozmiar szczypnięciem.</p>
+  </section>
+</main>
+
+<script>
+  const mv = document.getElementById('mv');
+  const status = document.getElementById('status');
+  const base = 'https://modelviewer.dev/shared-assets/models/';
+  const items = [
+    { name: 'Astronauta', url: base + 'Astronaut.glb' },
+    { name: 'Robot', url: base + 'RobotExpressive.glb' },
+    { name: 'Koń', url: base + 'Horse.glb' }
+  ];
+
+  const gallery = document.getElementById('gallery');
+  items.forEach((it, i) => {
+    const b = document.createElement('button');
+    b.className = 'pick' + (i === 0 ? ' active' : '');
+    b.textContent = it.name;
+    b.onclick = () => { setModel(it.url, it.name); markActive(b); };
+    gallery.appendChild(b);
+  });
+
+  function markActive(btn) {
+    document.querySelectorAll('.pick').forEach(x => x.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+  }
+
+  function setModel(src, label, isLocal) {
+    status.textContent = 'Wczytywanie: ' + label + '…';
+    // Scene Viewer (Android) nie umie otworzyć pliku wgranego z urządzenia,
+    // więc dla takich plików używamy tylko WebXR (Chrome) i Quick Look (iPhone).
+    mv.setAttribute('ar-modes', isLocal ? 'webxr quick-look' : 'webxr scene-viewer quick-look');
+    mv.src = src;
+  }
+
+  if (location.protocol !== 'https:') {
+    status.textContent = 'Uwaga: strona nie jest otwarta przez https://, więc AR nie zadziała. Wgraj ją na GitHub Pages i otwórz stamtąd.';
+  }
+
+  mv.addEventListener('load', () => { status.textContent = 'Gotowe! Kliknij „Zobacz w pokoju”.'; });
+  mv.addEventListener('error', () => { status.textContent = 'Nie udało się wczytać modelu. Sprawdź, czy to plik .glb.'; });
+
+  document.getElementById('file').addEventListener('change', e => {
+    const f = e.target.files[0];
+    if (!f) return;
+    markActive(null);
+    setModel(URL.createObjectURL(f), f.name, true);
+  });
+
+  document.getElementById('loadUrl').onclick = () => {
+    const u = document.getElementById('url').value.trim();
+    if (!u) return;
+    markActive(null);
+    setModel(u, u.split('/').pop());
+  };
+
+  async function runDiag() {
+    const ua = navigator.userAgent;
+    const lines = [];
+    lines.push('Adres: ' + location.protocol + (location.protocol === 'https:' ? ' ✅' : ' ❌ (musi być https://)'));
+    lines.push('System: ' + (/Android/i.test(ua) ? 'Android' : /iPhone|iPad/i.test(ua) ? 'iOS' : 'inny'));
+    lines.push('Przeglądarka: ' + (/FBAN|FBAV|Instagram|Messenger/i.test(ua) ? 'wbudowana w aplikację ❌ (otwórz w Chrome)'
+      : /SamsungBrowser/i.test(ua) ? 'Samsung Internet ⚠️ (spróbuj Chrome)'
+      : /Chrome/i.test(ua) ? 'Chrome ✅' : /Safari/i.test(ua) ? 'Safari' : 'inna ⚠️'));
+    let xr = 'brak';
+    try {
+      if (navigator.xr) xr = (await navigator.xr.isSessionSupported('immersive-ar')) ? 'tak ✅' : 'nie ❌';
+    } catch (e) { xr = 'błąd: ' + e.message; }
+    lines.push('AR w przeglądarce (WebXR): ' + xr);
+    lines.push('model-viewer widzi AR: ' + (mv.canActivateAR ? 'tak ✅' : 'nie ❌'));
+    document.getElementById('diag').textContent = lines.join('\n');
+  }
+  customElements.whenDefined('model-viewer').then(() => setTimeout(runDiag, 1500));
+
+  document.getElementById('webxrOnly').onclick = () => {
+    mv.setAttribute('ar-modes', 'webxr');
+    setTimeout(() => {
+      if (mv.canActivateAR) mv.activateAR();
+      else status.textContent = 'Ten telefon/przeglądarka nie obsługuje AR przez Chrome (WebXR). To oznacza, że telefon nie ma działającego ARCore.';
+    }, 300);
+  };
+
+  document.getElementById('placement').onchange = e => mv.setAttribute('ar-placement', e.target.value);
+
+  mv.addEventListener('ar-status', e => {
+    if (e.detail.status === 'failed') status.textContent =
+      'AR się nie uruchomił. Sprawdź: 1) czy strona jest otwarta przez https:// (np. GitHub Pages), ' +
+      '2) czy masz zainstalowane i zaktualizowane „Usługi Google Play dla AR” oraz aplikację Google, ' +
+      '3) czy otwierasz stronę w Chrome, a nie w przeglądarce wbudowanej w Messengera lub Instagrama, ' +
+      '4) czy Twój telefon jest na liście urządzeń obsługujących ARCore.';
+  });
+</script>
+</body>
+</html>
