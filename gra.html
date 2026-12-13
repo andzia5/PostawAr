@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#1d1a17">
+<title>Łap wkręty – gra na ruch</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1d1a17; color: #fff;
+    font-family: system-ui, sans-serif; -webkit-user-select: none; user-select: none; touch-action: none; }
+  #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #video { display: none; }
+  #hud { position: fixed; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 14px; font: 800 22px system-ui; pointer-events: none; text-shadow: 0 2px 4px rgba(0,0,0,.6); }
+  #lives { letter-spacing: 2px; }
+  #modeTag { position: fixed; top: 44px; left: 14px; font-size: 12px; color: #d9d2c8; pointer-events: none; }
+  .screen { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 14px; padding: 24px; text-align: center; background: rgba(29,26,23,.94); }
+  .screen h1 { margin: 0; font-size: 32px; }
+  .screen p { margin: 0; max-width: 360px; line-height: 1.45; color: #d9d2c8; font-size: 15px; }
+  .big { font: 700 18px system-ui; padding: 14px 24px; border-radius: 16px; border: 0; background: #e0a458; color: #1d1a17;
+    width: 100%; max-width: 320px; }
+  .big.alt { background: #3a342e; color: #fff; }
+  .big small { display: block; font-weight: 500; font-size: 13px; opacity: .8; margin-top: 2px; }
+  #over { display: none; }
+  #final { font: 800 56px system-ui; color: #e0a458; }
+  #msg { color: #ff9b8a; min-height: 1.2em; }
+  #pauseBtn { position: fixed; top: 8px; right: 50%; transform: translateX(50%); z-index: 5; border: 0; background: rgba(0,0,0,.35);
+    color: #fff; font-size: 18px; border-radius: 10px; padding: 4px 12px; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<video id="video" playsinline muted autoplay></video>
+<div id="hud"><span id="score">0</span><span id="lives">❤️❤️❤️</span></div>
+<div id="modeTag"></div>
+<button id="pauseBtn" hidden>⏸</button>
+
+<div class="screen" id="menu">
+  <h1>🧰 Łap wkręty!</h1>
+  <p>Łap spadające <b>🔩 wkręty</b> i <b>🪵 deski</b> skrzynką. Uważaj na <b>🔨 młotki</b> – każdy zabiera życie. Złoty <b>⭐</b> to bonus.</p>
+  <button class="big" id="handBtn">🖐️ Ruch dłoni<small>przednia kamera – machaj ręką w lewo i prawo</small></button>
+  <button class="big alt" id="tiltBtn">📱 Przechylanie telefonu<small>jak poziomica – przechyl w lewo i prawo</small></button>
+  <button class="big alt" id="touchBtn">👆 Palcem<small>przesuwaj palcem po ekranie</small></button>
+  <p id="best"></p>
+  <p id="msg"></p>
+</div>
+
+<div class="screen" id="over">
+  <h1>Koniec gry</h1>
+  <div id="final">0</div>
+  <p id="overBest"></p>
+  <button class="big" id="againBtn">Jeszcze raz</button>
+  <button class="big alt" id="menuBtn">Zmień sterowanie</button>
+</div>
+
+<script type="module">
+const $ = (id) => document.getElementById(id);
+const cv = $('game'), ctx = cv.getContext('2d');
+let W = 0, H = 0, DPR = 1;
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+addEventListener('resize', resize); resize();
+
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+                set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+const showBest = () => { const b = +store.get('gra-best') || 0; $('best').textContent = b ? `Rekord: ${b}` : ''; };
+showBest();
+
+// ================= Sterowanie =================
+let mode = null;          // 'hand' | 'tilt' | 'touch'
+let targetX = 0.5;        // docelowa pozycja skrzynki 0..1 (z czujnika)
+let handSeen = false;
+
+// --- przechył telefonu ---
+let tiltX = 0;
+function onMotion(e) {
+  const a = e.accelerationIncludingGravity; if (!a || a.x == null) return;
+  tiltX += (a.x - tiltX) * 0.3;
+  // ok. 25° przechyłu = brzeg ekranu; prawa strona w dół (a.x < 0) = w prawo
+  const s = Math.max(-1, Math.min(1, -tiltX / (9.81 * Math.sin(25 * Math.PI / 180))));
+  targetX = 0.5 + s * 0.5;
+}
+
+// --- palec ---
+function onTouch(e) { if (mode !== 'touch') return; const t = e.touches ? e.touches[0] : e; if (t) targetX = t.clientX / W; }
+cv.addEventListener('pointerdown', onTouch); cv.addEventListener('pointermove', (e) => { if (e.buttons || e.pointerType === 'touch') onTouch(e); });
+
+// --- dłoń przed kamerą (MediaPipe) ---
+const video = $('video');
+let handLm = null, lastVT = -1;
+const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+const HAND_MODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+async function startHand() {
+  video.srcObject = await navigator.mediaDevices.getUserMedia({ audio: false,
+    video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } } });
+  const { FilesetResolver, HandLandmarker } = await import(MP + '/vision_bundle.mjs');
+  const fs = await FilesetResolver.forVisionTasks(MP + '/wasm');
+  const opts = (delegate) => ({ baseOptions: { modelAssetPath: HAND_MODEL, delegate }, runningMode: 'VIDEO', numHands: 1 });
+  try { handLm = await HandLandmarker.createFromOptions(fs, opts('GPU')); }
+  catch (e) { handLm = await HandLandmarker.createFromOptions(fs, opts('CPU')); }
+}
+function pollHand(now) {
+  if (!handLm || video.readyState < 2 || video.currentTime === lastVT) return;
+  lastVT = video.currentTime;
+  const r = handLm.detectForVideo(video, now);
+  const lm = r.landmarks && r.landmarks[0];
+  handSeen = !!lm;
+  if (lm) {
+    // obraz lustrzany; środkowe 70% kadru = cała szerokość ekranu (mniej machania)
+    const x = 1 - lm[9].x;
+    targetX = Math.max(0, Math.min(1, (x - 0.15) / 0.7));
+  }
+}
+
+async function choose(m) {
+  $('msg').textContent = '';
+  try {
+    if (m === 'hand') {
+      $('msg').textContent = 'Włączam kamerę i pobieram rozpoznawanie dłoni…';
+      await startHand();
+    }
+    if (m === 'tilt') {
+      if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+        try { await DeviceMotionEvent.requestPermission(); } catch (e) {}
+      }
+      addEventListener('devicemotion', onMotion);
+    }
+  } catch (e) {
+    $('msg').textContent = m === 'hand' ? 'Nie udało się włączyć kamery albo rozpoznawania dłoni. Spróbuj innego sterowania.' : 'Nie udało się włączyć czujników.';
+    return;
+  }
+  mode = m; $('msg').textContent = '';
+  $('modeTag').textContent = { hand: '🖐️ ruch dłoni', tilt: '📱 przechylanie', touch: '👆 palec' }[m];
+  try { if ('wakeLock' in navigator) await navigator.wakeLock.request('screen'); } catch (e) {}
+  newGame();
+}
+$('handBtn').onclick = () => choose('hand');
+$('tiltBtn').onclick = () => choose('tilt');
+$('touchBtn').onclick = () => choose('touch');
+$('againBtn').onclick = () => newGame();
+$('menuBtn').onclick = () => { $('over').style.display = 'none'; $('menu').style.display = 'flex'; showBest(); };
+
+// ================= Gra =================
+const KINDS = [
+  { e: '🔩', pts: 1, w: 50 },
+  { e: '🪵', pts: 2, w: 22 },
+  { e: '🔨', pts: 0, bad: true, w: 22 },
+  { e: '⭐', pts: 5, w: 4 },
+];
+let items = [], score = 0, lives = 3, playing = false, paused = false, t0 = 0, lastT = 0, spawnAcc = 0;
+let boxX = 0.5, flash = 0, pops = [], combo = 0;
+const BOX_W = () => Math.min(120, W * 0.26), BOX_Y = () => H - 110;
+
+function pick() {
+  const tot = KINDS.reduce((s, k) => s + k.w, 0); let r = Math.random() * tot;
+  for (const k of KINDS) { if ((r -= k.w) < 0) return k; } return KINDS[0];
+}
+function newGame() {
+  $('menu').style.display = 'none'; $('over').style.display = 'none'; $('pauseBtn').hidden = false;
+  items = []; pops = []; score = 0; lives = 3; combo = 0; boxX = targetX; spawnAcc = 0;
+  playing = true; paused = false; t0 = lastT = performance.now(); updHud();
+  requestAnimationFrame(frame);
+}
+function gameOver() {
+  playing = false; $('pauseBtn').hidden = true;
+  const best = Math.max(score, +store.get('gra-best') || 0); store.set('gra-best', best);
+  $('final').textContent = score;
+  $('overBest').textContent = score >= best && score > 0 ? '🏆 Nowy rekord!' : `Rekord: ${best}`;
+  $('over').style.display = 'flex';
+  try { navigator.vibrate && navigator.vibrate([80, 60, 160]); } catch (e) {}
+}
+function updHud() { $('score').textContent = score; $('lives').textContent = '❤️'.repeat(lives) + '🖤'.repeat(3 - lives); }
+$('pauseBtn').onclick = () => { paused = !paused; $('pauseBtn').textContent = paused ? '▶' : '⏸'; if (!paused) { lastT = performance.now(); requestAnimationFrame(frame); } };
+
+function frame(now) {
+  if (!playing || paused) return;
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+  const elapsed = (now - t0) / 1000;
+  if (mode === 'hand') pollHand(now);
+
+  // płynne dojeżdżanie skrzynki do celu (wygładza drżenie czujnika)
+  boxX += (targetX - boxX) * Math.min(1, dt * 14);
+
+  // trudność rośnie z czasem
+  const speed = H * (0.28 + Math.min(0.5, elapsed * 0.008));
+  const rate = 0.9 + Math.min(1.8, elapsed * 0.025);       // przedmiotów na sekundę
+  spawnAcc += dt * rate;
+  while (spawnAcc >= 1) {
+    spawnAcc -= 1;
+    const k = pick();
+    items.push({ k, x: 0.06 + Math.random() * 0.88, y: -40, v: speed * (0.85 + Math.random() * 0.3), rot: Math.random() * 6, vr: (Math.random() - .5) * 3 });
+  }
+
+  const bw = BOX_W(), by = BOX_Y(), bx = boxX * (W - bw) + bw / 2;
+  for (let i = items.length - 1; i >= 0; i--) {
+    const it = items[i];
+    it.y += it.v * dt; it.rot += it.vr * dt;
+    const px = it.x * W;
+    const caught = it.y > by - 18 && it.y < by + 26 && Math.abs(px - bx) < bw / 2 + 8;
+    if (caught) {
+      items.splice(i, 1);
+      if (it.k.bad) { lives--; combo = 0; flash = 1; pops.push({ x: px, y: by - 30, t: 0, txt: '💥' });
+        try { navigator.vibrate && navigator.vibrate(120); } catch (e) {}
+        updHud(); if (lives <= 0) { gameOver(); return; } }
+      else { combo++; const bonus = combo >= 10 ? 2 : 1; score += it.k.pts * bonus;
+        pops.push({ x: px, y: by - 30, t: 0, txt: '+' + it.k.pts * bonus });
+        try { navigator.vibrate && navigator.vibrate(12); } catch (e) {} updHud(); }
+      continue;
+    }
+    if (it.y > H + 40) { items.splice(i, 1); if (!it.k.bad) combo = 0; }
+  }
+  draw(bx, by, bw, dt);
+}
+
+function draw(bx, by, bw, dt) {
+  // tło: lustrzany obraz z kamery (tryb dłoni) albo gradient
+  if (mode === 'hand' && video.readyState >= 2) {
+    const vw = video.videoWidth, vh = video.videoHeight, s = Math.max(W / vw, H / vh);
+    ctx.save(); ctx.translate(W, 0); ctx.scale(-1, 1);
+    ctx.globalAlpha = 0.35; ctx.drawImage(video, (W - vw * s) / 2, (H - vh * s) / 2, vw * s, vh * s); ctx.restore();
+    ctx.fillStyle = 'rgba(29,26,23,.55)'; ctx.fillRect(0, 0, W, H);
+  } else {
+    const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#2b2621'); g.addColorStop(1, '#1d1a17');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  }
+  if (flash > 0) { ctx.fillStyle = `rgba(192,57,43,${flash * 0.35})`; ctx.fillRect(0, 0, W, H); flash = Math.max(0, flash - dt * 2.5); }
+
+  // przedmioty
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (const it of items) {
+    ctx.save(); ctx.translate(it.x * W, it.y); ctx.rotate(it.rot);
+    ctx.font = (it.k.e === '⭐' ? 40 : 38) + 'px system-ui'; ctx.fillText(it.k.e, 0, 0); ctx.restore();
+  }
+  // skrzynka
+  ctx.fillStyle = '#c0392b'; roundRect(bx - bw / 2, by, bw, 34, 8); ctx.fill();
+  ctx.fillStyle = '#8e2a20'; roundRect(bx - bw / 2, by, bw, 9, 4); ctx.fill();
+  ctx.strokeStyle = '#d9d2c8'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(bx, by, bw * 0.18, Math.PI, 0); ctx.stroke();
+  ctx.fillStyle = '#f1c40f'; ctx.fillRect(bx - 6, by + 14, 12, 8);
+
+  // wyskakujące punkty
+  for (let i = pops.length - 1; i >= 0; i--) {
+    const p = pops[i]; p.t += dt; if (p.t > 0.7) { pops.splice(i, 1); continue; }
+    ctx.globalAlpha = 1 - p.t / 0.7; ctx.font = '800 22px system-ui'; ctx.fillStyle = '#fff';
+    ctx.fillText(p.txt, p.x, p.y - p.t * 60); ctx.globalAlpha = 1;
+  }
+  if (combo >= 10) { ctx.font = '700 16px system-ui'; ctx.fillStyle = '#e0a458'; ctx.fillText(`Seria ${combo}! Punkty x2`, W / 2, 70); }
+  if (mode === 'hand' && !handSeen) { ctx.font = '700 18px system-ui'; ctx.fillStyle = '#fff'; ctx.fillText('Pokaż dłoń przed kamerą', W / 2, H / 2); }
+}
+function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+
+// do testów
+window.__setTarget = (x) => { targetX = x; };
+</script>
+</body>
+</html>
