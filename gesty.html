@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Sterowanie gestami</title>
+<script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #f4f1ec; color: #2b2621;
+    font-family: system-ui, sans-serif; -webkit-user-select: none; user-select: none; }
+  model-viewer { width: 100%; height: 100%; --poster-color: transparent; }
+
+  #cam { position: fixed; top: 12px; right: 12px; width: 120px; height: 160px; border-radius: 14px; overflow: hidden;
+    background: #222; box-shadow: 0 2px 10px rgba(0,0,0,.3); display: none; z-index: 5; }
+  #cam video, #cam canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+
+  #gest { position: fixed; top: 12px; left: 12px; z-index: 5; display: none; align-items: center; gap: 10px;
+    background: rgba(255,255,255,.92); border-radius: 999px; padding: 6px 14px 6px 6px; box-shadow: 0 2px 8px rgba(0,0,0,.18); }
+  #ring { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-size: 24px;
+    background: conic-gradient(#8a5a33 calc(var(--p, 0) * 1%), #e8e1d7 0); }
+  #ring span { width: 36px; height: 36px; border-radius: 50%; background: #fff; display: grid; place-items: center; }
+  #gname { font: 700 15px system-ui; }
+  #gsub { font-size: 12px; color: #6b6158; }
+
+  #legend { position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 5; display: none;
+    background: rgba(255,255,255,.92); border-radius: 16px; padding: 10px 12px; box-shadow: 0 2px 8px rgba(0,0,0,.18);
+    grid-template-columns: 1fr 1fr; gap: 6px 12px; font-size: 13px; }
+  #legend div { display: flex; gap: 8px; align-items: center; }
+  #legend b { font-size: 20px; width: 26px; text-align: center; }
+
+  #toast { position: fixed; left: 50%; top: 40%; transform: translate(-50%, -50%) scale(.9); z-index: 6;
+    background: #2b2621; color: #fff; font: 700 20px system-ui; padding: 12px 20px; border-radius: 14px;
+    opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; }
+  #toast.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+
+  #start { position: fixed; inset: 0; z-index: 20; background: #f4f1ec; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; }
+  #start h1 { margin: 0; font-size: 26px; }
+  #start p { margin: 0; max-width: 360px; line-height: 1.45; color: #4a423a; font-size: 15px; }
+  .big { font: 700 18px system-ui; padding: 14px 28px; border-radius: 999px; border: 0; background: #8a5a33; color: #fff; }
+  .big:disabled { opacity: .5; }
+</style>
+</head>
+<body>
+<model-viewer id="mv" src="szafka.glb" alt="Szafka sterowana gestami"
+  camera-controls touch-action="pan-y" shadow-intensity="1" camera-orbit="25deg 70deg auto"
+  interpolation-decay="80" animation-crossfade-duration="0"></model-viewer>
+
+<div id="cam"><video id="video" playsinline muted autoplay></video><canvas id="hand"></canvas></div>
+
+<div id="gest"><div id="ring"><span id="gicon">🖐️</span></div>
+  <div><div id="gname">Pokaż dłoń</div><div id="gsub">przednia kamera</div></div></div>
+
+<div id="legend">
+  <div><b>✋</b> Otwarta dłoń + ruch: obracanie</div>
+  <div><b>👍</b> Drzwiczki: otwórz / zamknij</div>
+  <div><b>✌️</b> Szuflada: wysuń / wsuń</div>
+  <div><b>☝️</b> Widok od nowa</div>
+  <div><b>✊</b> Pięść: zatrzymaj obracanie</div>
+  <div><b>👎</b> Zamknij wszystko</div>
+</div>
+<div id="toast"></div>
+
+<div id="start">
+  <h1>🖐️ Sterowanie gestami</h1>
+  <p>Postaw telefon pionowo (np. o kubek) ok. 40–80 cm od siebie, ekranem do Ciebie. Przednia kamera rozpozna dłoń, a Ty sterujesz szafką bez dotykania ekranu.</p>
+  <p style="font-size:13px;color:#6b6158">Obraz z kamery jest analizowany tylko w Twoim telefonie i nigdzie nie jest wysyłany. Za pierwszym razem pobiera się model rozpoznawania (ok. 8 MB).</p>
+  <button class="big" id="startBtn">Włącz kamerę</button>
+  <p id="err" style="color:#b03a2e"></p>
+</div>
+
+<script type="module">
+const $ = (id) => document.getElementById(id);
+const mv = $('mv');
+
+// ================= Szafka: animacje (jak w szafka.html) =================
+let door = 0, drawer = 0, busy = false, doneTimer = null;
+const state = () => `D${door}S${drawer}`;
+function showState() { mv.animationName = 'stan_' + state(); mv.play(); }
+function finish() { if (!busy) return; clearTimeout(doneTimer); showState(); busy = false; }
+function setParts(d, s) {
+  if (busy || (d === door && s === drawer)) return false;
+  // przejście tylko o jedną część naraz – jeśli trzeba obu, robimy dwa kroki
+  if (d !== door && s !== drawer) { setParts(d, drawer); setTimeout(() => setParts(d, s), 950); return true; }
+  const from = state(); door = d; drawer = s; const to = state();
+  busy = true; mv.animationName = `${from}_${to}`; mv.currentTime = 0; mv.play({ repetitions: 1 });
+  doneTimer = setTimeout(finish, 900);
+  return true;
+}
+mv.addEventListener('finished', finish);
+mv.addEventListener('load', showState);
+
+// ================= Akcje gestów =================
+function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('show');
+  clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 1100); }
+
+const ACTIONS = {
+  Thumb_Up:    () => { if (setParts(1 - door, drawer)) toast(door ? '🚪 Drzwiczki otwarte' : '🚪 Drzwiczki zamknięte'); },
+  Victory:     () => { if (setParts(door, 1 - drawer)) toast(drawer ? '🗄️ Szuflada wysunięta' : '🗄️ Szuflada wsunięta'); },
+  Pointing_Up: () => { mv.cameraOrbit = '25deg 70deg auto'; mv.fieldOfView = 'auto'; toast('↺ Widok od nowa'); },
+  Thumb_Down:  () => { setParts(0, 0); toast('Wszystko zamknięte'); },
+  Closed_Fist: () => { rot = null; toast('✊ Zatrzymane'); },
+};
+const NAMES = {
+  Open_Palm: ['✋', 'Otwarta dłoń', 'przesuwaj, by obracać'], Thumb_Up: ['👍', 'Kciuk w górę', 'drzwiczki'],
+  Victory: ['✌️', 'Znak V', 'szuflada'], Pointing_Up: ['☝️', 'Palec w górę', 'widok od nowa'],
+  Thumb_Down: ['👎', 'Kciuk w dół', 'zamknij wszystko'], Closed_Fist: ['✊', 'Pięść', 'zatrzymaj'],
+  ILoveYou: ['🤟', 'Rock', 'brak akcji'], None: ['🖐️', 'Dłoń', '—'],
+};
+
+// Gest musi być trzymany chwilę, żeby nie odpalał się przypadkiem; potem przerwa
+const HOLD_MS = 450, COOLDOWN_MS = 1200;
+let cand = null, candSince = 0, lastFire = 0, firedFor = null;
+let rot = null;   // obracanie otwartą dłonią: { x0, theta0, phi }
+
+function onGesture(name, score, x, now) {
+  const info = NAMES[name] || NAMES.None;
+  $('gicon').textContent = name ? info[0] : '🖐️';
+  $('gname').textContent = name ? info[1] : 'Pokaż dłoń';
+  $('gsub').textContent = name ? info[2] : 'przednia kamera';
+
+  // obracanie: ciągłe, bez przytrzymania
+  if (name === 'Open_Palm' && x != null) {
+    if (!rot) { const o = mv.getCameraOrbit(); rot = { x0: x, theta0: o.theta * 180 / Math.PI, phi: o.phi * 180 / Math.PI }; }
+    // kamera jest jak lustro: ruch w prawo = obrót w prawo
+    const theta = rot.theta0 + (rot.x0 - x) * 320;
+    mv.cameraOrbit = `${theta}deg ${rot.phi}deg auto`;
+  } else if (name !== 'Open_Palm') rot = null;
+
+  // gesty "przyciski"
+  if (!name || !ACTIONS[name]) { cand = null; firedFor = null; $('ring').style.setProperty('--p', 0); return; }
+  if (cand !== name) { cand = name; candSince = now; }
+  if (firedFor === name) { $('ring').style.setProperty('--p', 100); return; }   // już wykonany – opuść dłoń, by powtórzyć
+  const p = Math.min(1, (now - candSince) / HOLD_MS);
+  $('ring').style.setProperty('--p', Math.round(p * 100));
+  if (p >= 1 && now - lastFire > COOLDOWN_MS) {
+    lastFire = now; firedFor = name;
+    try { navigator.vibrate && navigator.vibrate(30); } catch (e) {}
+    ACTIONS[name]();
+  }
+}
+// do testów bez kamery
+window.__gesture = (n, x) => onGesture(n, 1, x, performance.now());
+
+// ================= Kamera + rozpoznawanie dłoni =================
+const video = $('video'), cv = $('hand'), ctx = cv.getContext('2d');
+let recognizer = null, lastVideoTime = -1;
+const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+const MODEL = 'https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task';
+
+async function loadRecognizer() {
+  const { FilesetResolver, GestureRecognizer } = await import(MP + '/vision_bundle.mjs');
+  const fileset = await FilesetResolver.forVisionTasks(MP + '/wasm');
+  const opts = (delegate) => ({ baseOptions: { modelAssetPath: MODEL, delegate }, runningMode: 'VIDEO', numHands: 1,
+    minHandDetectionConfidence: 0.5, minHandPresenceConfidence: 0.5, minTrackingConfidence: 0.5 });
+  try { return await GestureRecognizer.createFromOptions(fileset, opts('GPU')); }
+  catch (e) { return await GestureRecognizer.createFromOptions(fileset, opts('CPU')); }
+}
+
+const LINKS = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],
+  [9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+function drawHand(lm) {
+  cv.width = video.videoWidth; cv.height = video.videoHeight;
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  if (!lm) return;
+  ctx.strokeStyle = '#e0a458'; ctx.lineWidth = Math.max(2, cv.width / 120); ctx.fillStyle = '#fff';
+  ctx.beginPath();
+  for (const [a, b] of LINKS) { ctx.moveTo(lm[a].x * cv.width, lm[a].y * cv.height); ctx.lineTo(lm[b].x * cv.width, lm[b].y * cv.height); }
+  ctx.stroke();
+  for (const p of lm) { ctx.beginPath(); ctx.arc(p.x * cv.width, p.y * cv.height, ctx.lineWidth * 1.2, 0, 7); ctx.fill(); }
+}
+
+function loop() {
+  requestAnimationFrame(loop);
+  if (!recognizer || video.readyState < 2 || video.currentTime === lastVideoTime) return;
+  lastVideoTime = video.currentTime;
+  const now = performance.now();
+  const r = recognizer.recognizeForVideo(video, now);
+  const lm = r.landmarks && r.landmarks[0];
+  const g = r.gestures && r.gestures[0] && r.gestures[0][0];
+  drawHand(lm);
+  const name = g && g.score > 0.55 && g.categoryName !== 'None' ? g.categoryName : (lm ? 'None' : null);
+  // pozycja dłoni: środek dłoni (staw u nasady palca środkowego)
+  onGesture(name === 'None' ? null : name, g ? g.score : 0, lm ? lm[9].x : null, now);
+  if (lm && name === 'None') { $('gname').textContent = 'Widzę dłoń'; $('gsub').textContent = 'pokaż gest'; }
+}
+
+$('startBtn').onclick = async () => {
+  const b = $('startBtn'); b.disabled = true; b.textContent = 'Uruchamiam…';
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: false,
+      video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } } });
+    video.srcObject = stream;
+  } catch (e) {
+    $('err').textContent = 'Nie udało się włączyć kamery. Zezwól na dostęp i otwórz stronę przez https.';
+    b.disabled = false; b.textContent = 'Spróbuj ponownie'; return;
+  }
+  try {
+    b.textContent = 'Pobieram model rozpoznawania…';
+    recognizer = await loadRecognizer();
+  } catch (e) {
+    $('err').textContent = 'Nie udało się wczytać rozpoznawania dłoni (sprawdź internet).';
+    b.disabled = false; b.textContent = 'Spróbuj ponownie'; return;
+  }
+  try { if ('wakeLock' in navigator) await navigator.wakeLock.request('screen'); } catch (e) {}
+  $('start').style.display = 'none';
+  $('cam').style.display = 'block'; $('gest').style.display = 'flex'; $('legend').style.display = 'grid';
+  loop();
+};
+</script>
+</body>
+</html>
