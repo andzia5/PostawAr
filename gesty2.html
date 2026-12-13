@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#2b2621">
+<title>PDF sterowany gestami</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #3a342e; color: #2b2621;
+    font-family: system-ui, sans-serif; -webkit-user-select: none; user-select: none; }
+
+  #viewer { position: fixed; inset: 0 0 64px 0; overflow: auto; -webkit-overflow-scrolling: touch;
+    padding: 12px 8px 40px; }
+  #page { display: block; margin: 0 auto; background: #fff; box-shadow: 0 4px 20px rgba(0,0,0,.4); transition: transform .25s, opacity .25s; }
+  #page.out-l { transform: translateX(-30px); opacity: 0; }
+  #page.out-r { transform: translateX(30px); opacity: 0; }
+
+  #bar { position: fixed; left: 0; right: 0; bottom: 0; height: 64px; z-index: 5; background: #2b2621; color: #fff;
+    display: flex; align-items: center; gap: 8px; padding: 0 10px calc(env(safe-area-inset-bottom)); }
+  .btn { font: 600 15px system-ui; border: 0; border-radius: 12px; padding: 10px 12px; background: #4a423a; color: #fff; }
+  .btn.main { background: #e0a458; color: #2b2621; }
+  #pageInfo { flex: 1; text-align: center; font: 700 16px system-ui; font-variant-numeric: tabular-nums; }
+
+  #cam { position: fixed; top: 12px; right: 12px; width: 96px; height: 128px; border-radius: 12px; overflow: hidden;
+    background: #222; box-shadow: 0 2px 10px rgba(0,0,0,.35); z-index: 6; display: none; }
+  #cam video, #cam canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+
+  #gest { position: fixed; top: 12px; left: 12px; z-index: 6; display: none; align-items: center; gap: 8px;
+    background: rgba(255,255,255,.94); border-radius: 999px; padding: 5px 12px 5px 5px; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+  #ring { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-size: 20px;
+    background: conic-gradient(#8a5a33 calc(var(--p, 0) * 1%), #e8e1d7 0); }
+  #ring span { width: 31px; height: 31px; border-radius: 50%; background: #fff; display: grid; place-items: center; }
+  #gname { font: 700 14px system-ui; } #gsub { font-size: 11px; color: #6b6158; }
+  body.locked #gest { background: #c0392b; color: #fff; } body.locked #gsub { color: #ffd9d4; }
+
+  #legend { position: fixed; left: 12px; right: 12px; bottom: 76px; z-index: 6; display: none;
+    background: rgba(255,255,255,.96); border-radius: 16px; padding: 12px; box-shadow: 0 2px 12px rgba(0,0,0,.3);
+    grid-template-columns: 1fr 1fr; gap: 8px 12px; font-size: 13px; }
+  #legend.show { display: grid; }
+  #legend div { display: flex; gap: 8px; align-items: center; } #legend b { font-size: 20px; width: 26px; text-align: center; }
+
+  #toast { position: fixed; left: 50%; top: 42%; transform: translate(-50%, -50%) scale(.9); z-index: 7;
+    background: rgba(43,38,33,.92); color: #fff; font: 700 20px system-ui; padding: 12px 20px; border-radius: 14px;
+    opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; white-space: nowrap; }
+  #toast.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+
+  #empty { position: fixed; inset: 0 0 64px 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 14px; padding: 24px; text-align: center; color: #f3eee7; }
+  #empty h1 { margin: 0; font-size: 26px; }
+  #empty p { margin: 0; max-width: 360px; line-height: 1.45; color: #d9d2c8; font-size: 15px; }
+  .big { font: 700 18px system-ui; padding: 14px 28px; border-radius: 999px; border: 0; background: #e0a458; color: #2b2621; }
+  #file { display: none; }
+</style>
+</head>
+<body>
+<div id="viewer"><canvas id="page" hidden></canvas></div>
+
+<div id="empty">
+  <h1>📄🖐️ PDF na gesty</h1>
+  <p>Otwórz instrukcję, rysunek albo przepis z telefonu i przewracaj strony machnięciem dłoni – bez dotykania ekranu brudnymi rękami.</p>
+  <button class="big" id="openBig">Otwórz plik PDF</button>
+  <p style="font-size:13px">Plik otwiera się tylko w Twoim telefonie, nigdzie nie jest wysyłany.</p>
+  <p id="err" style="color:#ff9b8a"></p>
+</div>
+
+<div id="cam"><video id="video" playsinline muted autoplay></video><canvas id="hand"></canvas></div>
+<div id="gest"><div id="ring"><span id="gicon">🖐️</span></div>
+  <div><div id="gname">Pokaż dłoń</div><div id="gsub">przednia kamera</div></div></div>
+
+<div id="legend">
+  <div><b>👋</b> Machnięcie w lewo: następna</div>
+  <div><b>👋</b> Machnięcie w prawo: poprzednia</div>
+  <div><b>👍</b> Następna strona</div>
+  <div><b>👎</b> Poprzednia strona</div>
+  <div><b>✋</b> Dłoń powoli: przewijanie</div>
+  <div><b>✌️</b> Powiększ (100→150→200%)</div>
+  <div><b>☝️</b> Dopasuj do ekranu</div>
+  <div><b>✊</b> Zablokuj / odblokuj gesty</div>
+</div>
+<div id="toast"></div>
+
+<div id="bar">
+  <button class="btn" id="openBtn">📂</button>
+  <button class="btn" id="prevBtn">◀</button>
+  <div id="pageInfo">—</div>
+  <button class="btn" id="nextBtn">▶</button>
+  <button class="btn main" id="camBtn">🖐️ Gesty</button>
+  <button class="btn" id="helpBtn">?</button>
+</div>
+<input type="file" id="file" accept="application/pdf,.pdf">
+
+<script type="module">
+const $ = (id) => document.getElementById(id);
+const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.4.168/build';
+let pdfjsLib = null;
+
+function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('show');
+  clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 1000); }
+
+// ================= PDF =================
+let pdf = null, pageNum = 1, zoom = 1, fileKey = '', rendering = false, pending = null;
+const viewer = $('viewer'), canvas = $('page');
+
+async function openFile(f) {
+  if (!f) return;
+  try {
+    if (!pdfjsLib) {
+      pdfjsLib = await import(PDFJS + '/pdf.min.mjs');
+      pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + '/pdf.worker.min.mjs';
+    }
+    pdf = await pdfjsLib.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise;
+  } catch (e) { $('err').textContent = 'Nie udało się otworzyć pliku PDF.'; return; }
+  fileKey = 'gesty2:' + f.name + ':' + f.size;
+  let saved = 1; try { saved = +localStorage.getItem(fileKey) || 1; } catch (e) {}
+  pageNum = Math.min(Math.max(1, saved), pdf.numPages); zoom = 1;
+  $('empty').style.display = 'none'; canvas.hidden = false;
+  if (saved > 1) toast(`Wracam na stronę ${pageNum}`);
+  render();
+}
+
+async function render(dir = 0) {
+  if (!pdf) return;
+  if (rendering) { pending = dir; return; }
+  rendering = true;
+  if (dir) { canvas.classList.add(dir > 0 ? 'out-l' : 'out-r'); await new Promise((r) => setTimeout(r, 120)); }
+  const page = await pdf.getPage(pageNum);
+  const base = page.getViewport({ scale: 1 });
+  const fit = Math.min((viewer.clientWidth - 16) / base.width, (viewer.clientHeight - 24) / base.height);
+  const fitW = (viewer.clientWidth - 16) / base.width;
+  const scale = (zoom === 1 ? fit : fitW * zoom);
+  const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  const vp = page.getViewport({ scale: scale * dpr });
+  canvas.width = Math.floor(vp.width); canvas.height = Math.floor(vp.height);
+  canvas.style.width = Math.floor(vp.width / dpr) + 'px'; canvas.style.height = Math.floor(vp.height / dpr) + 'px';
+  await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+  canvas.classList.remove('out-l', 'out-r');
+  viewer.scrollTop = 0;
+  viewer.scrollLeft = (viewer.scrollWidth - viewer.clientWidth) / 2;
+  $('pageInfo').textContent = `${pageNum} / ${pdf.numPages}` + (zoom > 1 ? `  ·  ${Math.round(zoom * 100)}%` : '');
+  try { localStorage.setItem(fileKey, pageNum); } catch (e) {}
+  rendering = false;
+  if (pending !== null) { const d = pending; pending = null; render(d); }
+}
+
+function go(delta) {
+  if (!pdf) return;
+  const n = Math.min(pdf.numPages, Math.max(1, pageNum + delta));
+  if (n === pageNum) { toast(delta > 0 ? 'To ostatnia strona' : 'To pierwsza strona'); return; }
+  pageNum = n; render(delta);
+}
+function setZoom(z) { if (!pdf) return; zoom = z; render(); toast(z === 1 ? 'Cała strona' : `Powiększenie ${Math.round(z * 100)}%`); }
+
+$('openBig').onclick = $('openBtn').onclick = () => $('file').click();
+$('file').onchange = (e) => openFile(e.target.files[0]);
+$('prevBtn').onclick = () => go(-1);
+$('nextBtn').onclick = () => go(1);
+$('helpBtn').onclick = () => $('legend').classList.toggle('show');
+window.addEventListener('resize', () => render());
+
+// ================= Gesty =================
+let locked = false;
+const ACTIONS = {
+  Thumb_Up:    () => go(1),
+  Thumb_Down:  () => go(-1),
+  Victory:     () => setZoom(zoom >= 2 ? 1 : zoom === 1 ? 1.5 : 2),
+  Pointing_Up: () => setZoom(1),
+  Closed_Fist: () => { locked = !locked; document.body.classList.toggle('locked', locked);
+                       toast(locked ? '🔒 Gesty zablokowane' : '🔓 Gesty odblokowane'); },
+};
+const NAMES = {
+  Open_Palm: ['✋', 'Otwarta dłoń', 'powolny ruch = przewijanie'], Thumb_Up: ['👍', 'Kciuk w górę', 'następna strona'],
+  Thumb_Down: ['👎', 'Kciuk w dół', 'poprzednia strona'], Victory: ['✌️', 'Znak V', 'powiększenie'],
+  Pointing_Up: ['☝️', 'Palec w górę', 'cała strona'], Closed_Fist: ['✊', 'Pięść', 'blokada gestów'],
+  ILoveYou: ['🤟', 'Rock', 'brak akcji'],
+};
+const HOLD_MS = 450, COOLDOWN_MS = 900, SWIPE_MS = 380, SWIPE_DX = 0.2, SWIPE_PAUSE = 900;
+let cand = null, candSince = 0, lastFire = 0, firedFor = null;
+let scrollRef = null, track = [], lastSwipe = 0;
+
+function setChip(icon, name, sub) { $('gicon').textContent = icon; $('gname').textContent = name; $('gsub').textContent = sub; }
+
+function onHand(name, x, y, now) {
+  // --- blokada: działa tylko pięść ---
+  if (locked) {
+    setChip('🔒', 'Zablokowane', 'pokaż ✊, by odblokować');
+    if (name !== 'Closed_Fist') { cand = null; firedFor = null; $('ring').style.setProperty('--p', 0); return; }
+  }
+
+  // --- machnięcie w bok (zmiana strony), liczone z ruchu dłoni niezależnie od kształtu ---
+  if (!locked && x != null) {
+    track.push({ t: now, x, y });
+    while (track.length && now - track[0].t > SWIPE_MS) track.shift();
+    const a = track[0], dx = x - a.x, dy = y - a.y;
+    if (now - lastSwipe > SWIPE_PAUSE && Math.abs(dx) > SWIPE_DX && Math.abs(dy) < Math.abs(dx) * 0.6) {
+      lastSwipe = now; track = []; scrollRef = null;
+      // obraz z przedniej kamery: ruch dłoni w lewo (z Twojej perspektywy) = rosnące x
+      if (dx > 0) { go(1); setChip('👋', 'Machnięcie w lewo', 'następna strona'); }
+      else { go(-1); setChip('👋', 'Machnięcie w prawo', 'poprzednia strona'); }
+      try { navigator.vibrate && navigator.vibrate(25); } catch (e) {}
+      return;
+    }
+  } else if (x == null) track = [];
+  if (now - lastSwipe < 400) return;   // chwila spokoju po machnięciu
+
+  if (!locked) {
+    const info = NAMES[name];
+    if (info) setChip(...info);
+    else if (x != null) setChip('🖐️', 'Widzę dłoń', 'pokaż gest');
+    else setChip('🖐️', 'Pokaż dłoń', 'przednia kamera');
+  }
+
+  // --- przewijanie otwartą dłonią: strona "przykleja się" do ruchu dłoni ---
+  if (!locked && name === 'Open_Palm' && y != null) {
+    if (!scrollRef) scrollRef = { x0: x, y0: y, s0: viewer.scrollTop, l0: viewer.scrollLeft };
+    viewer.scrollTop = scrollRef.s0 + (scrollRef.y0 - y) * viewer.clientHeight * 2.2;
+    // przy powiększeniu dłoń przesuwa stronę także w bok (powolny ruch; szybki = zmiana strony)
+    if (zoom > 1) viewer.scrollLeft = scrollRef.l0 + (x - scrollRef.x0) * viewer.clientWidth * 2.2;
+  } else if (name !== 'Open_Palm') scrollRef = null;
+
+  // --- gesty "przyciski": trzeba przytrzymać ---
+  if (!name || !ACTIONS[name]) { cand = null; firedFor = null; $('ring').style.setProperty('--p', 0); return; }
+  if (cand !== name) { cand = name; candSince = now; }
+  if (firedFor === name) { $('ring').style.setProperty('--p', 100); return; }
+  const p = Math.min(1, (now - candSince) / HOLD_MS);
+  $('ring').style.setProperty('--p', Math.round(p * 100));
+  if (p >= 1 && now - lastFire > COOLDOWN_MS) {
+    lastFire = now; firedFor = name;
+    try { navigator.vibrate && navigator.vibrate(30); } catch (e) {}
+    ACTIONS[name]();
+  }
+}
+// do testów bez kamery
+window.__hand = (n, x, y) => onHand(n, x, y, performance.now());
+
+// ================= Kamera + MediaPipe =================
+const video = $('video'), hc = $('hand'), hctx = hc.getContext('2d');
+let recognizer = null, lastVideoTime = -1, camOn = false;
+const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+const MODEL = 'https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task';
+
+async function loadRecognizer() {
+  const { FilesetResolver, GestureRecognizer } = await import(MP + '/vision_bundle.mjs');
+  const fileset = await FilesetResolver.forVisionTasks(MP + '/wasm');
+  const opts = (delegate) => ({ baseOptions: { modelAssetPath: MODEL, delegate }, runningMode: 'VIDEO', numHands: 1 });
+  try { return await GestureRecognizer.createFromOptions(fileset, opts('GPU')); }
+  catch (e) { return await GestureRecognizer.createFromOptions(fileset, opts('CPU')); }
+}
+
+const LINKS = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],
+  [9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+function drawHand(lm) {
+  hc.width = video.videoWidth; hc.height = video.videoHeight;
+  hctx.clearRect(0, 0, hc.width, hc.height);
+  if (!lm) return;
+  hctx.strokeStyle = '#e0a458'; hctx.lineWidth = Math.max(2, hc.width / 100);
+  hctx.beginPath();
+  for (const [a, b] of LINKS) { hctx.moveTo(lm[a].x * hc.width, lm[a].y * hc.height); hctx.lineTo(lm[b].x * hc.width, lm[b].y * hc.height); }
+  hctx.stroke();
+}
+
+function loop() {
+  if (!camOn) return;
+  requestAnimationFrame(loop);
+  if (!recognizer || video.readyState < 2 || video.currentTime === lastVideoTime) return;
+  lastVideoTime = video.currentTime;
+  const now = performance.now();
+  const r = recognizer.recognizeForVideo(video, now);
+  const lm = r.landmarks && r.landmarks[0];
+  const g = r.gestures && r.gestures[0] && r.gestures[0][0];
+  drawHand(lm);
+  const name = g && g.score > 0.55 && g.categoryName !== 'None' ? g.categoryName : null;
+  onHand(name, lm ? lm[9].x : null, lm ? lm[9].y : null, now);
+}
+
+async function startCam() {
+  const b = $('camBtn');
+  if (camOn) {   // wyłącz
+    camOn = false; video.srcObject && video.srcObject.getTracks().forEach((t) => t.stop());
+    $('cam').style.display = 'none'; $('gest').style.display = 'none'; b.textContent = '🖐️ Gesty'; b.classList.add('main');
+    return;
+  }
+  b.disabled = true; b.textContent = '…';
+  try {
+    video.srcObject = await navigator.mediaDevices.getUserMedia({ audio: false,
+      video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } } });
+  } catch (e) { toast('Brak dostępu do kamery'); b.disabled = false; b.textContent = '🖐️ Gesty'; return; }
+  try {
+    if (!recognizer) { toast('Pobieram rozpoznawanie dłoni…'); recognizer = await loadRecognizer(); }
+  } catch (e) {
+    toast('Nie udało się wczytać rozpoznawania'); video.srcObject.getTracks().forEach((t) => t.stop());
+    b.disabled = false; b.textContent = '🖐️ Gesty'; return;
+  }
+  try { if ('wakeLock' in navigator) await navigator.wakeLock.request('screen'); } catch (e) {}
+  camOn = true; b.disabled = false; b.textContent = 'Wyłącz'; b.classList.remove('main');
+  $('cam').style.display = 'block'; $('gest').style.display = 'flex';
+  let seen = false; try { seen = !!localStorage.getItem('gesty2-help'); localStorage.setItem('gesty2-help', '1'); } catch (e) {}
+  if (!seen) { $('legend').classList.add('show'); setTimeout(() => $('legend').classList.remove('show'), 6000); }
+  loop();
+}
+$('camBtn').onclick = startCam;
+</script>
+</body>
+</html>
