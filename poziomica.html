@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#141210">
+<title>Poziomica</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #141210; color: #f3eee7;
+    font-family: system-ui, sans-serif; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+  body.ok { background: #0f2a17; }
+  body.near { background: #2a2410; }
+
+  #start { position: fixed; inset: 0; z-index: 20; background: #141210; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 14px; text-align: center; padding: 24px; }
+  #start h1 { margin: 0; font-size: 26px; }
+  #start p { margin: 0; max-width: 360px; color: #cfc6ba; line-height: 1.45; font-size: 15px; }
+  .big { font: 700 18px system-ui; padding: 14px 28px; border-radius: 999px; border: 0; background: #e0a458; color: #141210; }
+
+  #view { position: fixed; inset: 0 0 128px 0; display: flex; align-items: center; justify-content: center; }
+  #readout { position: relative; width: min(86vw, 62vh); height: min(86vw, 62vh);
+    display: flex; align-items: center; justify-content: center; transition: transform .25s; }
+
+  /* tryb płasko: okrągła libella */
+  #flat { position: absolute; inset: 0; }
+  #flat .ring { position: absolute; inset: 0; border-radius: 50%; border: 3px solid #5b534a; }
+  #flat .ring2 { position: absolute; inset: 35%; border-radius: 50%; border: 2px solid #5b534a; }
+  #flat .cross-h, #flat .cross-v { position: absolute; background: #3d3731; }
+  #flat .cross-h { left: 0; right: 0; top: 50%; height: 1px; }
+  #flat .cross-v { top: 0; bottom: 0; left: 50%; width: 1px; }
+  #bubble { position: absolute; left: 50%; top: 50%; width: 22%; height: 22%; margin: -11% 0 0 -11%;
+    border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff8, #e0a458 60%); box-shadow: 0 0 18px #e0a45866; }
+  body.ok #bubble { background: radial-gradient(circle at 35% 35%, #fff8, #3ecf6e 60%); box-shadow: 0 0 22px #3ecf6e88; }
+
+  /* tryb na krawędzi: rurka + linia horyzontu */
+  #edge { position: absolute; inset: 0; display: none; }
+  #horizon { position: absolute; left: -10%; right: -10%; top: 50%; height: 3px; margin-top: -1.5px;
+    background: #e0a458; transform-origin: 50% 50%; }
+  body.ok #horizon { background: #3ecf6e; }
+  #refline { position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: #5b534a; }
+  #tube { position: absolute; left: 6%; right: 6%; top: 70%; height: 13%; border-radius: 999px;
+    border: 3px solid #5b534a; overflow: hidden; }
+  #tube .mark { position: absolute; top: 0; bottom: 0; width: 2px; background: #5b534a; }
+  #tbubble { position: absolute; top: 12%; bottom: 12%; width: 24%; left: 38%; border-radius: 999px;
+    background: radial-gradient(circle at 40% 35%, #fff8, #e0a458 60%); }
+  body.ok #tbubble { background: radial-gradient(circle at 40% 35%, #fff8, #3ecf6e 60%); }
+
+  #num { position: relative; z-index: 2; text-align: center; pointer-events: none; }
+  #deg { font: 800 clamp(44px, 16vw, 92px)/1 system-ui; font-variant-numeric: tabular-nums; letter-spacing: -1px; }
+  #sub { margin-top: 6px; font-size: 15px; color: #cfc6ba; font-variant-numeric: tabular-nums; }
+  #hint { margin-top: 6px; font-size: 15px; font-weight: 600; min-height: 1.3em; }
+  #edgeTop { position: absolute; top: 6%; left: 0; right: 0; text-align: center; }
+
+  #mode { position: fixed; top: 10px; left: 0; right: 0; text-align: center; font-size: 13px; color: #a89f94; }
+  #bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 10px calc(12px + env(safe-area-inset-bottom));
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; background: #1d1a17; }
+  .btn { font: 600 14px system-ui; padding: 12px 4px; border-radius: 14px; border: 0; background: #3a342e; color: #fff; }
+  .btn.on { background: #e0a458; color: #141210; }
+  #frozen { position: fixed; top: 30px; left: 50%; transform: translateX(-50%); background: #c0392b;
+    padding: 4px 12px; border-radius: 999px; font-weight: 700; font-size: 13px; display: none; }
+  body.freeze #frozen { display: block; }
+
+  #cal { position: fixed; inset: 0; z-index: 15; background: rgba(20,18,16,.94); display: none;
+    flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 28px; text-align: center; }
+  #cal.show { display: flex; }
+  #cal h2 { margin: 0; font-size: 22px; }
+  #calText { font-size: 17px; line-height: 1.5; max-width: 380px; }
+  #calProg { width: 70%; height: 8px; background: #3a342e; border-radius: 99px; overflow: hidden; }
+  #calProg div { height: 100%; width: 0; background: #e0a458; }
+</style>
+</head>
+<body>
+<div id="start">
+  <h1>📏 Poziomica</h1>
+  <p><b>Płasko</b> (połóż telefon ekranem do góry): okrągła libella, np. blat, półka, pralka.<br><br>
+     <b>Na krawędzi</b> (przyłóż dłuższy albo krótszy bok): poziom i pion, np. obraz, listwa, półka na ścianie.</p>
+  <button class="big" id="startBtn">Start</button>
+  <p id="err" style="color:#ff9b8a"></p>
+</div>
+
+<div id="mode">—</div>
+<div id="frozen">ZAMROŻONE</div>
+
+<div id="view">
+  <div id="readout">
+    <div id="flat"><div class="ring"></div><div class="ring2"></div><div class="cross-h"></div><div class="cross-v"></div><div id="bubble"></div></div>
+    <div id="edge"><div id="refline"></div><div id="horizon"></div>
+      <div id="tube"><div class="mark" style="left:37%"></div><div class="mark" style="left:63%"></div><div id="tbubble"></div></div></div>
+    <div id="num"><div id="deg">0.0°</div><div id="sub">0.0 mm/m</div><div id="hint"></div></div>
+  </div>
+</div>
+
+<div id="bar">
+  <button class="btn" id="calBtn">Kalibruj</button>
+  <button class="btn" id="zeroBtn">Zero tutaj</button>
+  <button class="btn" id="freezeBtn">Zamroź</button>
+  <button class="btn" id="soundBtn">Dźwięk</button>
+</div>
+
+<div id="cal">
+  <h2>Kalibracja</h2>
+  <div id="calText"></div>
+  <div id="calProg"><div></div></div>
+  <button class="big" id="calGo">Pomiar 1</button>
+  <button class="btn" id="calCancel" style="padding:10px 20px">Anuluj</button>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const OK = 0.1, NEAR = 0.5;            // progi w stopniach
+const D = 180 / Math.PI;
+
+// ---------- ustawienia zapisane w telefonie ----------
+let cfg = { flat: [0, 0], edge: [0, 0, 0, 0] };
+try { const s = JSON.parse(localStorage.getItem('poziomica-cal')); if (s) cfg = s; } catch (e) {}
+const save = () => { try { localStorage.setItem('poziomica-cal', JSON.stringify(cfg)); } catch (e) {} };
+
+// ---------- czujnik ----------
+let g = null;                // wygładzony wektor (x, y, z) w układzie telefonu
+let lastEvt = 0;
+function onMotion(e) {
+  const a = e.accelerationIncludingGravity;
+  if (!a || a.x == null) return;
+  lastEvt = performance.now();
+  if (!g) { g = [a.x, a.y, a.z]; return; }
+  const k = 0.12;            // filtr dolnoprzepustowy: stabilny odczyt bez dużego opóźnienia
+  g[0] += (a.x - g[0]) * k; g[1] += (a.y - g[1]) * k; g[2] += (a.z - g[2]) * k;
+}
+
+// ---------- obliczenia ----------
+// Zwraca surowy odczyt w bieżącym trybie (bez kalibracji)
+function measure() {
+  const [x, y, z] = g, n = Math.hypot(x, y, z) || 1;
+  if (Math.abs(z) / n > 0.75) {
+    // płasko: przechył w osi X (prawo/lewo) i Y (góra/dół); + = ta strona wyżej
+    return { mode: 'flat', rx: Math.atan2(x, z) * D, ry: Math.atan2(y, z) * D };
+  }
+  // na krawędzi: kierunek "do góry" w płaszczyźnie ekranu (ekran: x w prawo, y w dół)
+  const phi = Math.atan2(x, y) * D;            // 0 = telefon pionowo, górą do góry
+  const snap = Math.round(phi / 90) * 90;
+  const idx = ((snap / 90) % 4 + 4) % 4;
+  return { mode: 'edge', dev: phi - snap, snap, idx };
+}
+
+let zeroRef = null, frozen = false, frozenVal = null, sound = false, wasOk = false;
+
+function corrected(m) {
+  if (m.mode === 'flat') {
+    let x = m.rx - cfg.flat[0], y = m.ry - cfg.flat[1];
+    if (zeroRef && zeroRef.mode === 'flat') { x -= zeroRef.x; y -= zeroRef.y; }
+    return { mode: 'flat', x, y, tot: Math.hypot(x, y) };
+  }
+  let d = m.dev - cfg.edge[m.idx];
+  if (zeroRef && zeroRef.mode === 'edge' && zeroRef.idx === m.idx) d -= zeroRef.d;
+  return { mode: 'edge', d, snap: m.snap, idx: m.idx, tot: Math.abs(d) };
+}
+
+const fmt = (v) => (Math.abs(v) < 0.05 ? 0 : v).toFixed(1).replace('-0.0', '0.0').replace('.', ',');
+const mmm = (deg) => fmt(Math.tan(Math.abs(deg) / D) * 1000);
+
+// ---------- rysowanie ----------
+function draw() {
+  requestAnimationFrame(draw);
+  if (!g) { if (performance.now() - startedAt > 2500) $('mode').textContent = 'Brak danych z czujnika – otwórz stronę przez https'; return; }
+  let c = frozen ? frozenVal : corrected(measure());
+  if (!frozen) frozenVal = c;
+
+  const ok = c.tot < OK, near = c.tot < NEAR;
+  document.body.classList.toggle('ok', ok);
+  document.body.classList.toggle('near', !ok && near);
+  if (ok && !wasOk) feedback();
+  wasOk = ok;
+
+  if (c.mode === 'flat') {
+    $('flat').style.display = 'block'; $('edge').style.display = 'none';
+    $('readout').style.transform = 'none';
+    $('mode').textContent = 'Płasko' + (zeroRef ? ' · zero względne' : '');
+    const lim = 5, R = 39;                       // pełna skala ±5°, promień ruchu w %
+    let bx = c.x / lim, by = -c.y / lim;
+    const l = Math.hypot(bx, by); if (l > 1) { bx /= l; by /= l; }
+    $('bubble').style.transform = `translate(${bx * R * 4.5}%, ${by * R * 4.5}%)`;
+    $('deg').textContent = fmt(c.tot) + '°';
+    $('sub').textContent = `L/P ${fmt(c.x)}° · G/D ${fmt(c.y)}°`;
+    let h = '';
+    if (!ok) {
+      const parts = [];
+      if (Math.abs(c.x) >= OK) parts.push(c.x > 0 ? 'prawa wyżej' : 'lewa wyżej');
+      if (Math.abs(c.y) >= OK) parts.push(c.y > 0 ? 'góra wyżej' : 'dół wyżej');
+      h = parts.join(' · ');
+    } else h = '✔ Poziomo';
+    $('hint').textContent = h;
+  } else {
+    $('flat').style.display = 'none'; $('edge').style.display = 'block';
+    $('readout').style.transform = `rotate(${c.snap}deg)`;
+    const vertical = c.idx % 2 === 0;            // telefon stoi pionowo -> mierzymy pion (np. framuga)
+    $('mode').textContent = 'Na krawędzi' + (zeroRef ? ' · zero względne' : '');
+    $('horizon').style.transform = `rotate(${c.d}deg)`;
+    const pos = Math.max(-1, Math.min(1, c.d / 3));  // pełna skala ±3°
+    $('tbubble').style.left = (38 + pos * 38) + '%';
+    $('deg').textContent = fmt(c.tot) + '°';
+    $('sub').textContent = mmm(c.d) + ' mm na metr';
+    $('hint').textContent = ok ? (vertical ? '✔ Pion' : '✔ Poziom')
+      : (c.d > 0 ? 'prawy koniec wyżej → opuść go' : 'lewy koniec wyżej → opuść go');
+  }
+}
+
+// ---------- dźwięk / wibracja ----------
+let actx = null;
+function feedback() {
+  try { navigator.vibrate && navigator.vibrate(40); } catch (e) {}
+  if (!sound) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = actx.createOscillator(), gn = actx.createGain();
+    o.frequency.value = 880; gn.gain.value = 0.15;
+    o.connect(gn); gn.connect(actx.destination); o.start(); o.stop(actx.currentTime + 0.12);
+  } catch (e) {}
+}
+
+// ---------- przyciski ----------
+$('freezeBtn').onclick = (e) => { frozen = !frozen; document.body.classList.toggle('freeze', frozen); e.target.classList.toggle('on', frozen); };
+$('soundBtn').onclick = (e) => { sound = !sound; e.target.classList.toggle('on', sound); if (sound) feedback(); };
+$('zeroBtn').onclick = (e) => {
+  if (zeroRef) { zeroRef = null; e.target.classList.remove('on'); e.target.textContent = 'Zero tutaj'; return; }
+  if (!g) return;
+  zeroRef = null;
+  const c = corrected(measure());
+  zeroRef = c.mode === 'flat' ? { mode: 'flat', x: c.x, y: c.y } : { mode: 'edge', idx: c.idx, d: c.d };
+  e.target.classList.add('on'); e.target.textContent = 'Usuń zero';
+};
+
+// ---------- kalibracja: pomiar, obrót o 180°, pomiar ----------
+let calStep = 0, calFirst = null, calTimer = null;
+function calShow(text, btn) {
+  $('calText').innerHTML = text; $('calGo').textContent = btn; $('calGo').style.display = btn ? '' : 'none';
+}
+$('calBtn').onclick = () => {
+  if (!g) return;
+  calStep = 1; calFirst = null; $('cal').classList.add('show'); $('calProg').firstElementChild.style.width = '0';
+  const m = measure();
+  calShow(m.mode === 'flat'
+    ? 'Połóż telefon <b>płasko</b> na stabilnej powierzchni (blat, podłoga). Nie musi być idealnie pozioma.<br>Zaznacz ołówkiem, gdzie leży.'
+    : 'Postaw telefon <b>na krawędzi</b> na stabilnej powierzchni albo przyłóż do ściany.<br>Zaznacz położenie jego końców.', 'Pomiar 1');
+};
+$('calCancel').onclick = () => { clearInterval(calTimer); $('cal').classList.remove('show'); calStep = 0; };
+$('calGo').onclick = () => {
+  if (calStep === 1) capture(2000, (m) => {
+    calFirst = m; calStep = 2;
+    try { navigator.vibrate && navigator.vibrate([60, 80, 60]); } catch (e) {}
+    calShow(m.mode === 'flat'
+      ? 'Teraz <b>obróć telefon o 180°</b> (górą tam, gdzie był dół) i połóż w tym samym miejscu.'
+      : 'Teraz <b>obróć telefon o 180°</b>: ta sama krawędź na dole, ale końce zamienione miejscami (ekran patrzy w drugą stronę).<br>Po naciśnięciu masz 5 sekund na ustawienie.', 'Pomiar 2');
+  });
+  else if (calStep === 2) {
+    const delay = calFirst.mode === 'edge' ? 5000 : 3000;
+    capture(2000, (m) => {
+      if (m.mode !== calFirst.mode || (m.mode === 'edge' && m.idx !== calFirst.idx)) {
+        calShow('Telefon leżał inaczej niż przy pierwszym pomiarze. Spróbuj jeszcze raz.', 'Pomiar 1'); calStep = 1; return;
+      }
+      if (m.mode === 'flat') cfg.flat = [(calFirst.rx + m.rx) / 2, (calFirst.ry + m.ry) / 2];
+      else cfg.edge[m.idx] = (calFirst.dev + m.dev) / 2;
+      save(); calStep = 0;
+      try { navigator.vibrate && navigator.vibrate([80, 60, 80, 60, 200]); } catch (e) {}
+      calShow('✔ Gotowe. Kalibracja zapisana' + (m.mode === 'edge' ? ' dla tej krawędzi.<br>Inne krawędzie kalibruje się osobno.' : '.'), '');
+      setTimeout(() => $('cal').classList.remove('show'), 2200);
+    }, delay);
+  }
+};
+// Czeka (opcjonalnie), potem uśrednia odczyt przez `ms`, gdy telefon jest nieruchomy
+function capture(ms, done, delay = 0) {
+  $('calGo').style.display = 'none';
+  const bar = $('calProg').firstElementChild;
+  const t0 = performance.now();
+  let sum = null, n = 0, prev = null, restarts = 0;
+  $('calText').innerHTML = delay ? 'Ustaw telefon…' : 'Nie dotykaj telefonu…';
+  clearInterval(calTimer);
+  calTimer = setInterval(() => {
+    const now = performance.now();
+    if (now - t0 < delay) { bar.style.width = '0'; $('calText').innerHTML = `Ustaw telefon… ${Math.ceil((delay - (now - t0)) / 1000)}`; return; }
+    const m = measure();
+    const v = m.mode === 'flat' ? [m.rx, m.ry] : [m.dev, m.idx];
+    if (prev && (Math.abs(v[0] - prev[0]) > 0.15 || (v[1] !== undefined && Math.abs(v[1] - prev[1]) > 0.15))) { sum = null; n = 0; restarts++; }
+    prev = v;
+    $('calText').innerHTML = 'Nie dotykaj telefonu…';
+    if (!sum) sum = { mode: m.mode, rx: 0, ry: 0, dev: 0, idx: m.idx };
+    if (m.mode === 'flat') { sum.rx += m.rx; sum.ry += m.ry; } else sum.dev += m.dev;
+    n++;
+    bar.style.width = Math.min(100, n * 50 / ms * 100) + '%';
+    if (n * 50 >= ms) {
+      clearInterval(calTimer);
+      done({ mode: sum.mode, rx: sum.rx / n, ry: sum.ry / n, dev: sum.dev / n, idx: sum.idx });
+    }
+  }, 50);
+}
+
+// ---------- start ----------
+let startedAt = 0;
+async function wakeLock() { try { if ('wakeLock' in navigator) await navigator.wakeLock.request('screen'); } catch (e) {} }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) wakeLock(); });
+$('startBtn').onclick = async () => {
+  try {
+    if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+      const r = await DeviceMotionEvent.requestPermission();
+      if (r === 'denied') { $('err').textContent = 'Bez zgody na czujniki ruchu poziomica nie zadziała.'; return; }
+    }
+  } catch (e) {}
+  window.addEventListener('devicemotion', onMotion);
+  // Blokada orientacji pionowej, żeby ekran nie obracał się przy przykładaniu telefonu bokiem
+  try {
+    const fs = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
+    if (fs && fs.then) fs.then(() => screen.orientation.lock('portrait')).catch(() => {});
+  } catch (e) {}
+  wakeLock();
+  startedAt = performance.now();
+  $('start').style.display = 'none';
+  requestAnimationFrame(draw);
+};
+</script>
+</body>
+</html>
