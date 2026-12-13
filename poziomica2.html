@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#000">
+<title>Poziomica z kamerą</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color: #fff;
+    font-family: system-ui, sans-serif; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+  #video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+  /* warstwa linii: duży kwadrat obracany wokół środka ekranu */
+  #rot { position: fixed; left: 50%; top: 50%; width: 220vmax; height: 220vmax;
+    margin: -110vmax 0 0 -110vmax; pointer-events: none; }
+  #grid { position: absolute; inset: 0; display: none;
+    background-image:
+      linear-gradient(to bottom, rgba(255,255,255,.28) 1px, transparent 1px),
+      linear-gradient(to right, rgba(255,255,255,.28) 1px, transparent 1px);
+    background-size: 64px 64px; background-position: center center; }
+  body.grid #grid { display: block; }
+  #hline, #vline { position: absolute; background: #e0a458; box-shadow: 0 0 0 1px rgba(0,0,0,.45); }
+  #hline { left: 0; right: 0; top: 50%; height: 3px; margin-top: -1.5px; }
+  #vline { top: 0; bottom: 0; left: 50%; width: 3px; margin-left: -1.5px; opacity: .85; }
+  body.ok #hline, body.ok #vline { background: #3ecf6e; }
+
+  /* znacznik środka ekranu (oś telefonu) */
+  #center { position: fixed; left: 50%; top: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px;
+    border: 2px solid rgba(255,255,255,.9); border-radius: 50%; box-shadow: 0 0 0 1px rgba(0,0,0,.5); pointer-events: none; }
+  #phoneLine { position: fixed; left: 0; right: 0; top: 50%; height: 1px; background: rgba(255,255,255,.55);
+    pointer-events: none; }
+
+  /* odczyt: obraca się, żeby dało się go czytać także w poziomie */
+  #hud { position: fixed; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; transition: transform .25s; }
+  #panel { position: absolute; left: -130px; width: 260px; top: calc(-50vh + 56px); text-align: center;
+    background: rgba(15,13,11,.72); border-radius: 16px; padding: 8px 12px; }
+  #deg { font: 800 42px/1.05 system-ui; font-variant-numeric: tabular-nums; }
+  #sub { font-size: 13px; color: #d9d2c8; font-variant-numeric: tabular-nums; }
+  #hint { font-size: 14px; font-weight: 700; margin-top: 2px; min-height: 1.2em; }
+  #pitch { font-size: 12px; color: #d9d2c8; margin-top: 2px; }
+  #pitch.bad { color: #ffb36b; font-weight: 700; }
+  body.ok #deg, body.ok #hint { color: #7dffa6; }
+
+  #bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5;
+    padding: 10px 10px calc(12px + env(safe-area-inset-bottom)); background: rgba(20,18,16,.85);
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .btn { font: 600 14px system-ui; padding: 12px 4px; border-radius: 14px; border: 0; background: #3a342e; color: #fff; }
+  .btn.on { background: #e0a458; color: #141210; }
+  #frozen { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 6; background: #c0392b;
+    padding: 4px 12px; border-radius: 999px; font-weight: 700; font-size: 13px; display: none; }
+  body.freeze #frozen { display: block; }
+  #flatMsg { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; z-index: 4;
+    pointer-events: none; }
+  #flatMsg div { background: rgba(15,13,11,.85); padding: 14px 18px; border-radius: 14px; max-width: 280px;
+    text-align: center; line-height: 1.4; }
+  body.flat #flatMsg { display: flex; }
+  body.flat #rot, body.flat #hud { display: none; }
+
+  #start { position: fixed; inset: 0; z-index: 20; background: #141210; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 14px; text-align: center; padding: 24px; }
+  #start h1 { margin: 0; font-size: 26px; }
+  #start p { margin: 0; max-width: 360px; color: #cfc6ba; line-height: 1.45; font-size: 15px; }
+  .big { font: 700 18px system-ui; padding: 14px 28px; border-radius: 999px; border: 0; background: #e0a458; color: #141210; }
+</style>
+</head>
+<body>
+<video id="video" playsinline muted autoplay></video>
+
+<div id="rot"><div id="grid"></div><div id="hline"></div><div id="vline"></div></div>
+<div id="phoneLine"></div>
+<div id="center"></div>
+
+<div id="hud"><div id="panel">
+  <div id="deg">0,0°</div>
+  <div id="sub">0,0 mm/m</div>
+  <div id="hint"></div>
+  <div id="pitch"></div>
+</div></div>
+
+<div id="flatMsg"><div>Podnieś telefon pionowo i skieruj kamerę na ścianę.</div></div>
+<div id="frozen">ZAMROŻONE</div>
+
+<div id="bar">
+  <button class="btn" id="gridBtn">Siatka</button>
+  <button class="btn" id="freezeBtn">Zamroź</button>
+  <button class="btn" id="soundBtn">Dźwięk</button>
+  <button class="btn" id="torchBtn">Latarka</button>
+</div>
+
+<div id="start">
+  <h1>📐 Poziomica z kamerą</h1>
+  <p>Trzymaj telefon pionowo, kamerą na ścianę. <b>Pomarańczowa linia</b> to prawdziwy poziom, a pionowa to prawdziwy pion. Porównuj z nimi krawędzie obrazów, półek, płytek czy framug.</p>
+  <p style="font-size:13px">Wskazówka: stań na wprost ściany i porównuj rzeczy blisko środka ekranu. Kalibracja z pierwszej poziomicy (<i>poziomica.html</i>) działa też tutaj.</p>
+  <button class="big" id="startBtn">Włącz kamerę</button>
+  <p id="err" style="color:#ff9b8a"></p>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const D = 180 / Math.PI, OK = 0.1, PITCH_WARN = 3;
+const video = $('video');
+
+// kalibracja wspólna z poziomica.html (ta sama strona = ta sama pamięć)
+let cfg = { flat: [0, 0], edge: [0, 0, 0, 0] };
+try { const s = JSON.parse(localStorage.getItem('poziomica-cal')); if (s && s.edge) cfg = s; } catch (e) {}
+
+let g = null, frozen = false, sound = false, wasOk = false, track = null, torch = false;
+
+function onMotion(e) {
+  const a = e.accelerationIncludingGravity;
+  if (!a || a.x == null || frozen) return;
+  if (!g) { g = [a.x, a.y, a.z]; return; }
+  const k = 0.12;
+  g[0] += (a.x - g[0]) * k; g[1] += (a.y - g[1]) * k; g[2] += (a.z - g[2]) * k;
+}
+
+const fmt = (v) => (Math.abs(v) < 0.05 ? 0 : v).toFixed(1).replace('.', ',');
+
+function draw() {
+  requestAnimationFrame(draw);
+  if (!g) return;
+  const [x, y, z] = g, n = Math.hypot(x, y, z) || 1;
+  const flat = Math.abs(z) / n > 0.85;            // telefon leży – kamera patrzy w podłogę/sufit
+  document.body.classList.toggle('flat', flat);
+  if (flat) { document.body.classList.remove('ok'); return; }
+
+  // kierunek "do góry" w płaszczyźnie ekranu; phi = obrót telefonu wokół osi kamery
+  const phi = Math.atan2(x, y) * D;
+  const snap = Math.round(phi / 90) * 90;
+  const idx = ((snap / 90) % 4 + 4) % 4;
+  const dev = phi - snap - (cfg.edge[idx] || 0);
+  const lineAngle = snap + dev;                    // kąt prawdziwego poziomu na ekranie
+
+  // pochylenie do przodu/tyłu: odchylenie ekranu od pionu
+  const pitch = Math.asin(Math.max(-1, Math.min(1, z / n))) * D;
+
+  $('rot').style.transform = `rotate(${lineAngle}deg)`;
+  $('hud').style.transform = `rotate(${snap}deg)`;
+  // panel przy górnej krawędzi tego, co użytkownik widzi jako "górę"
+  $('panel').style.top = (idx % 2 ? -innerWidth / 2 + 12 : -innerHeight / 2 + (idx === 2 ? 96 : 56)) + 'px';
+  // linia "telefonu" też obraca się do aktualnej orientacji
+  $('phoneLine').style.transform = idx % 2 ? 'rotate(90deg)' : 'none';
+
+  const ok = Math.abs(dev) < OK;
+  document.body.classList.toggle('ok', ok);
+  if (ok && !wasOk) beep();
+  wasOk = ok;
+
+  $('deg').textContent = fmt(Math.abs(dev)) + '°';
+  $('sub').textContent = fmt(Math.tan(Math.abs(dev) / D) * 1000) + ' mm na metr';
+  $('hint').textContent = ok ? '✔ Telefon trzymasz równo'
+    : (dev > 0 ? 'obróć telefon w prawo ↻' : 'obróć telefon w lewo ↺');
+  const pb = Math.abs(pitch) > PITCH_WARN;
+  $('pitch').className = pb ? 'bad' : '';
+  $('pitch').textContent = pb
+    ? `Pochylenie ${fmt(Math.abs(pitch))}° – ${pitch > 0 ? 'odchyl górę telefonu od ściany' : 'pochyl górę telefonu do ściany'} (pion w obrazie się zniekształca)`
+    : `Pochylenie ${fmt(Math.abs(pitch))}° ✔`;
+}
+
+let actx = null;
+function beep() {
+  try { navigator.vibrate && navigator.vibrate(30); } catch (e) {}
+  if (!sound) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = actx.createOscillator(), gn = actx.createGain();
+    o.frequency.value = 880; gn.gain.value = 0.15; o.connect(gn); gn.connect(actx.destination);
+    o.start(); o.stop(actx.currentTime + 0.1);
+  } catch (e) {}
+}
+
+$('gridBtn').onclick = (e) => { const on = document.body.classList.toggle('grid'); e.target.classList.toggle('on', on); };
+$('soundBtn').onclick = (e) => { sound = !sound; e.target.classList.toggle('on', sound); if (sound) beep(); };
+$('freezeBtn').onclick = (e) => {
+  frozen = !frozen; document.body.classList.toggle('freeze', frozen); e.target.classList.toggle('on', frozen);
+  if (frozen) video.pause(); else video.play();
+};
+$('torchBtn').onclick = async (e) => {
+  if (!track) return;
+  torch = !torch;
+  try { await track.applyConstraints({ advanced: [{ torch }] }); e.target.classList.toggle('on', torch); }
+  catch (_) { torch = false; e.target.textContent = 'Brak latarki'; }
+};
+
+async function wakeLock() { try { if ('wakeLock' in navigator) await navigator.wakeLock.request('screen'); } catch (e) {} }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) wakeLock(); });
+
+$('startBtn').onclick = async () => {
+  // czujniki ruchu
+  try {
+    if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+      const r = await DeviceMotionEvent.requestPermission();
+      if (r === 'denied') console.warn('Czujniki ruchu: brak zgody');
+    }
+  } catch (e) {}
+  window.addEventListener('devicemotion', onMotion);
+
+  // kamera
+  let stream;
+  try {
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: {
+        facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 60 } } });
+    } catch (e1) {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'environment' } });
+    }
+  } catch (e) {
+    $('err').textContent = 'Nie udało się włączyć kamery. Zezwól na dostęp do aparatu i otwórz stronę przez https.';
+    return;
+  }
+  video.srcObject = stream;
+  track = stream.getVideoTracks()[0];
+
+  try {
+    const fs = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
+    if (fs && fs.then) fs.then(() => screen.orientation.lock('portrait')).catch(() => {});
+  } catch (e) {}
+  wakeLock();
+  $('start').style.display = 'none';
+  requestAnimationFrame(draw);
+  setTimeout(() => { if (!g) $('hint').textContent = 'Brak danych z czujnika ruchu'; }, 2500);
+};
+</script>
+</body>
+</html>
