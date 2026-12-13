@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#1d1a17">
+<title>Raz, dwa, trzy – Baba Jaga patrzy!</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #2e7d4f; color: #fff;
+    font-family: system-ui, sans-serif; -webkit-user-select: none; user-select: none; touch-action: manipulation;
+    transition: background .3s; }
+  body.look { background: #b03a2e; }
+  body.caught { background: #1d1a17; }
+  #witch { position: fixed; left: 0; right: 0; top: 0; bottom: 150px; width: 100%; height: calc(100% - 150px); }
+  /* wideo musi być "renderowane" (nie display:none), żeby Chrome dawał klatki */
+  #video { position: fixed; left: 0; top: 0; width: 2px; height: 2px; opacity: .01; pointer-events: none; }
+  #preview { position: fixed; top: 10px; right: 10px; width: 110px; height: 82px; border-radius: 10px; border: 2px solid rgba(255,255,255,.6);
+    z-index: 5; background: #000; }
+  #say { position: fixed; left: 0; right: 0; bottom: 150px; text-align: center; font: 900 clamp(26px, 8vw, 54px)/1.1 system-ui;
+    text-shadow: 0 3px 8px rgba(0,0,0,.4); padding: 0 12px; pointer-events: none; }
+  #bottom { position: fixed; left: 0; right: 0; bottom: 0; height: 150px; display: flex; gap: 10px; align-items: center;
+    justify-content: center; padding: 0 12px calc(env(safe-area-inset-bottom)); }
+  .btn { font: 700 16px system-ui; border: 0; border-radius: 14px; padding: 12px 14px; background: rgba(0,0,0,.35); color: #fff; }
+  #finish { font: 900 22px system-ui; padding: 22px 26px; border-radius: 20px; background: #f1c40f; color: #1d1a17;
+    box-shadow: 0 4px 0 #b7950b; }
+  #status { position: fixed; top: 12px; left: 12px; font: 700 15px system-ui; background: rgba(0,0,0,.3); padding: 6px 12px;
+    border-radius: 999px; z-index: 5; }
+
+  .screen { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 12px; padding: 22px; text-align: center; background: rgba(29,26,23,.96); }
+  .screen h1 { margin: 0; font-size: 28px; }
+  .screen p { margin: 0; max-width: 400px; line-height: 1.45; color: #d9d2c8; font-size: 15px; }
+  .big { font: 700 18px system-ui; padding: 14px 24px; border-radius: 16px; border: 0; background: #e0a458; color: #1d1a17;
+    width: 100%; max-width: 320px; }
+  .seg { display: flex; gap: 6px; background: #3a342e; padding: 4px; border-radius: 14px; }
+  .seg button { border: 0; background: transparent; color: #fff; font: 600 14px system-ui; padding: 9px 12px; border-radius: 10px; }
+  .seg button.on { background: #e0a458; color: #1d1a17; }
+  #setupCam { width: min(80vw, 320px); aspect-ratio: 4/3; border-radius: 12px; background: #000; }
+  #msg { color: #ff9b8a; min-height: 1.2em; font-size: 14px; }
+
+  #caughtBox { display: none; }
+  #snap { width: min(92vw, 560px); border-radius: 14px; border: 4px solid #e74c3c; background: #000; }
+  #winBox { display: none; }
+  #winBox h1 { font-size: 40px; }
+</style>
+</head>
+<body>
+<video id="video" playsinline muted autoplay></video>
+<canvas id="witch"></canvas>
+<canvas id="preview" hidden></canvas>
+<div id="status" hidden>Runda 1</div>
+<div id="say"></div>
+<div id="bottom" hidden>
+  <button class="btn" id="menuBtn">☰</button>
+  <button id="finish">🏁 Jestem na mecie!</button>
+  <button class="btn" id="pauseBtn">⏸</button>
+</div>
+
+<div class="screen" id="setup">
+  <h1>🧙‍♀️ Raz, dwa, trzy – Baba Jaga patrzy!</h1>
+  <p>Postaw telefon <b>stabilnie</b> na końcu pokoju, ekranem do graczy (np. o książki). Gracze stają daleko, na linii startu, tak żeby wszyscy byli w kadrze.</p>
+  <canvas id="setupCam" hidden></canvas>
+  <p style="font-size:14px">Czułość:</p>
+  <div class="seg" id="sens">
+    <button data-v="easy">🐢 Łagodna</button><button data-v="normal" class="on">🙂 Normalna</button><button data-v="hard">🦅 Sokole oko</button>
+  </div>
+  <button class="big" id="camBtn">📷 Włącz kamerę</button>
+  <button class="big" id="goBtn" hidden>▶ Start gry!</button>
+  <p id="msg"></p>
+  <p style="font-size:12px">Obraz z kamery zostaje w telefonie. Włącz dźwięk 🔊</p>
+</div>
+
+<div class="screen" id="caughtBox">
+  <h1>👀 Ruszyłeś się!</h1>
+  <canvas id="snap"></canvas>
+  <p>Zaznaczona osoba wraca na start.</p>
+  <button class="big" id="contBtn">Grajmy dalej ▶</button>
+</div>
+
+<div class="screen" id="winBox">
+  <h1>🏆 Wygrana!</h1>
+  <p id="winText"></p>
+  <button class="big" id="newBtn">Nowa gra</button>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const video = $('video');
+
+// ================= Dźwięk i głos =================
+let ac = null;
+function audio() { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); return ac; }
+function tone(f, d, type = 'sine', vol = .25, when = 0) {
+  const a = audio(), t = a.currentTime + when, o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
+  o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + d);
+}
+const sfxTurn = () => { tone(300, .25, 'triangle', .2); tone(600, .2, 'triangle', .15, .08); };
+const sfxCaught = () => { [880, 660, 880, 660].forEach((f, i) => tone(f, .18, 'square', .18, i * .18)); };
+const sfxWin = () => { [523, 659, 784, 1047].forEach((f, i) => tone(f, .3, 'triangle', .25, i * .14)); };
+
+let plVoice = null;
+function pickVoice() { const v = speechSynthesis.getVoices(); plVoice = v.find((x) => x.lang && x.lang.toLowerCase().startsWith('pl')) || null; }
+if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+
+// Mówi tekst; zwraca obietnicę zakończenia (z zapasowym licznikiem czasu)
+function speak(text, rate) {
+  return new Promise((res) => {
+    let done = false; const fin = () => { if (!done) { done = true; res(); } };
+    const est = (text.length * 75) / rate + 400;
+    setTimeout(fin, est + 1500);
+    if (!('speechSynthesis' in window)) { setTimeout(fin, est); return; }
+    try {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text); u.lang = 'pl-PL'; if (plVoice) u.voice = plVoice;
+      u.rate = rate; u.pitch = 1.1; u.onend = fin; u.onerror = () => setTimeout(fin, est);
+      speechSynthesis.speak(u);
+    } catch (e) { setTimeout(fin, est); }
+  });
+}
+
+// ================= Rysowanie Baby Jagi =================
+const wc = $('witch'), wctx = wc.getContext('2d');
+let facing = 0;        // 0 = plecami, 1 = przodem (animowane)
+let facingTarget = 0;
+function sizeWitch() { const d = Math.min(devicePixelRatio || 1, 2); wc.width = wc.clientWidth * d; wc.height = wc.clientHeight * d; wctx.setTransform(d, 0, 0, d, 0, 0); }
+addEventListener('resize', sizeWitch); sizeWitch();
+
+function drawWitch(t) {
+  const W = wc.clientWidth, H = wc.clientHeight; wctx.clearRect(0, 0, W, H);
+  const s = Math.min(W / 300, H / 420), cx = W / 2, by = H * 0.96;
+  // obrót: ściskamy w poziomie, przy połowie podmieniamy widok
+  const turn = Math.cos(facing * Math.PI), sx = Math.max(0.05, Math.abs(turn)), front = facing > 0.5;
+  wctx.save(); wctx.translate(cx, by); wctx.scale(s * sx, s);
+  const bob = Math.sin(t / 400) * 3;
+  // miotła
+  wctx.strokeStyle = '#8b5a2b'; wctx.lineWidth = 8; wctx.beginPath(); wctx.moveTo(-110, -40); wctx.lineTo(110, -250); wctx.stroke();
+  wctx.fillStyle = '#d4a017'; wctx.beginPath(); wctx.moveTo(-110, -40); wctx.lineTo(-150, 0); wctx.lineTo(-90, -10); wctx.closePath(); wctx.fill();
+  // peleryna
+  wctx.fillStyle = front ? '#5b2c6f' : '#4a235a';
+  wctx.beginPath(); wctx.moveTo(-95, 0); wctx.quadraticCurveTo(-80, -170, 0, -210 + bob); wctx.quadraticCurveTo(80, -170, 95, 0); wctx.closePath(); wctx.fill();
+  // głowa
+  const hy = -240 + bob;
+  if (front) {
+    wctx.fillStyle = '#9ccc65'; wctx.beginPath(); wctx.ellipse(0, hy, 46, 52, 0, 0, 7); wctx.fill();
+    // włosy po bokach
+    wctx.fillStyle = '#ecf0f1'; wctx.beginPath(); wctx.ellipse(-48, hy + 10, 14, 40, .2, 0, 7); wctx.ellipse(48, hy + 10, 14, 40, -.2, 0, 7); wctx.fill();
+    // oczy – świecą, gdy patrzy
+    const glow = 0.6 + 0.4 * Math.sin(t / 120);
+    wctx.fillStyle = '#fff'; wctx.beginPath(); wctx.ellipse(-17, hy - 6, 13, 15, 0, 0, 7); wctx.ellipse(17, hy - 6, 13, 15, 0, 0, 7); wctx.fill();
+    wctx.fillStyle = `rgba(231,76,60,${glow})`; wctx.beginPath(); wctx.arc(-17, hy - 4, 7, 0, 7); wctx.arc(17, hy - 4, 7, 0, 7); wctx.fill();
+    wctx.fillStyle = '#000'; wctx.beginPath(); wctx.arc(-17, hy - 4, 3, 0, 7); wctx.arc(17, hy - 4, 3, 0, 7); wctx.fill();
+    // nos i uśmiech
+    wctx.fillStyle = '#7cb342'; wctx.beginPath(); wctx.moveTo(-6, hy + 2); wctx.lineTo(22, hy + 22); wctx.lineTo(-2, hy + 20); wctx.closePath(); wctx.fill();
+    wctx.fillStyle = '#c0392b'; wctx.beginPath(); wctx.arc(0, hy + 30, 14, 0.15, Math.PI - 0.15); wctx.fill();
+    wctx.fillStyle = '#fff'; wctx.fillRect(-4, hy + 31, 7, 7);
+  } else {
+    wctx.fillStyle = '#ecf0f1'; wctx.beginPath(); wctx.ellipse(0, hy + 6, 52, 58, 0, 0, 7); wctx.fill();
+    wctx.strokeStyle = '#bdc3c7'; wctx.lineWidth = 3;
+    for (let i = -3; i <= 3; i++) { wctx.beginPath(); wctx.moveTo(i * 12, hy - 30); wctx.quadraticCurveTo(i * 16, hy + 20, i * 13, hy + 60); wctx.stroke(); }
+  }
+  // kapelusz
+  wctx.fillStyle = '#2c3e50';
+  wctx.beginPath(); wctx.ellipse(0, hy - 42, 80, 16, 0, 0, 7); wctx.fill();
+  wctx.beginPath(); wctx.moveTo(-42, hy - 46); wctx.quadraticCurveTo(-10, hy - 110, 30, hy - 160); wctx.quadraticCurveTo(10, hy - 100, 42, hy - 46); wctx.closePath(); wctx.fill();
+  wctx.fillStyle = '#f1c40f'; wctx.fillRect(-40, hy - 58, 80, 10);
+  wctx.restore();
+}
+
+// ================= Kamera i wykrywanie ruchu =================
+const GW = 160, GH = 120, BS = 8, BX = GW / BS, BY = GH / BS;   // siatka 20×15 bloków
+const work = document.createElement('canvas'); work.width = GW; work.height = GH;
+const wk = work.getContext('2d', { willReadFrequently: true });
+let ref = null, refN = 0;
+const SENS = { easy: { thr: 34, frac: .45, blocks: 6 }, normal: { thr: 26, frac: .35, blocks: 3 }, hard: { thr: 20, frac: .28, blocks: 2 } };
+let sens = 'normal';
+document.querySelectorAll('#sens button').forEach((b) => b.onclick = () => {
+  sens = b.dataset.v; document.querySelectorAll('#sens button').forEach((x) => x.classList.toggle('on', x === b)); });
+
+function grab() {   // szary obraz 160×120 (lustrzany, jak widzą gracze)
+  wk.save(); wk.translate(GW, 0); wk.scale(-1, 1); wk.drawImage(video, 0, 0, GW, GH); wk.restore();
+  const d = wk.getImageData(0, 0, GW, GH).data, g = new Float32Array(GW * GH);
+  for (let i = 0; i < GW * GH; i++) g[i] = d[i * 4] * .299 + d[i * 4 + 1] * .587 + d[i * 4 + 2] * .114;
+  return g;
+}
+// porównanie z obrazem odniesienia -> lista bloków, w których coś się ruszyło
+function diffBlocks(g) {
+  const S = SENS[sens], changed = [];
+  // wyrównanie jasności (automatyczna ekspozycja kamery zmienia całą klatkę)
+  let mg = 0, mr = 0; for (let i = 0; i < g.length; i += 7) { mg += g[i]; mr += ref[i]; }
+  const off = (mg - mr) / Math.ceil(g.length / 7);
+  for (let by = 0; by < BY; by++) for (let bx = 0; bx < BX; bx++) {
+    let c = 0;
+    for (let y = 0; y < BS; y++) { const row = (by * BS + y) * GW + bx * BS;
+      for (let x = 0; x < BS; x++) if (Math.abs(g[row + x] - off - ref[row + x]) > S.thr) c++; }
+    if (c > BS * BS * S.frac) changed.push([bx, by]);
+  }
+  // pojedyncze, odosobnione bloki to zwykle szum – liczymy tylko te z sąsiadem
+  const set = new Set(changed.map(([x, y]) => x + ',' + y));
+  return changed.filter(([x, y]) => set.has((x + 1) + ',' + y) || set.has((x - 1) + ',' + y) || set.has(x + ',' + (y + 1)) || set.has(x + ',' + (y - 1)));
+}
+
+function drawPreview(cnv, blocks) {
+  const c = cnv.getContext('2d'); cnv.width = 320; cnv.height = 240;
+  c.save(); c.translate(320, 0); c.scale(-1, 1); c.drawImage(video, 0, 0, 320, 240); c.restore();
+  if (blocks) { c.fillStyle = 'rgba(231,76,60,.45)'; c.strokeStyle = '#e74c3c'; c.lineWidth = 2;
+    for (const [x, y] of blocks) { c.fillRect(x * 16, y * 16, 16, 16); }
+    // ramka wokół całego obszaru ruchu
+    const xs = blocks.map((b) => b[0]), ys = blocks.map((b) => b[1]);
+    c.lineWidth = 4; c.strokeRect(Math.min(...xs) * 16 - 6, Math.min(...ys) * 16 - 6, (Math.max(...xs) - Math.min(...xs) + 1) * 16 + 12, (Math.max(...ys) - Math.min(...ys) + 1) * 16 + 12); }
+}
+
+async function startCam() {
+  $('msg').textContent = '';
+  if (!window.isSecureContext || !navigator.mediaDevices) { $('msg').textContent = 'Otwórz grę przez adres https://…github.io/postaw-ar/babajaga.html, a nie z pliku.'; return false; }
+  try {
+    video.srcObject = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } } });
+    try { await video.play(); } catch (e) {}
+    await new Promise((r) => { if (video.readyState >= 2) r(); else video.onloadeddata = r; });
+  } catch (e) {
+    $('msg').textContent = e.name === 'NotAllowedError' ? 'Brak zgody na kamerę: kłódka obok adresu → Uprawnienia → Kamera.' : 'Nie udało się włączyć kamery: ' + e.message;
+    return false;
+  }
+  return true;
+}
+$('camBtn').onclick = async () => {
+  audio();
+  if (!(await startCam())) return;
+  $('camBtn').hidden = true; $('goBtn').hidden = false; $('setupCam').hidden = false;
+  (function prev() { if ($('setup').style.display === 'none') return; drawPreview($('setupCam')); requestAnimationFrame(prev); })();
+};
+
+// ================= Przebieg gry =================
+let phase = 'idle', round = 1, paused = false, lookUntil = 0, graceUntil = 0, token = 0;
+const PHRASE = 'Raz, dwa, trzy, Baba Jaga patrzy!';
+
+async function greenPhase() {
+  const my = ++token;
+  phase = 'green'; document.body.className = ''; facingTarget = 0;
+  $('status').textContent = `Runda ${round}`;
+  const rate = [0.7, 0.9, 1.1, 1.4, 1.7][Math.floor(Math.random() * 5)];   // losowe tempo – raz wolno, raz szybko
+  // napis pojawia się słowo po słowie
+  const words = PHRASE.split(' '); let shown = 0;
+  $('say').textContent = '';
+  const per = (PHRASE.length * 75 / rate) / words.length;
+  const iv = setInterval(() => { if (my !== token) return clearInterval(iv); shown++; $('say').textContent = words.slice(0, shown).join(' '); if (shown >= words.length) clearInterval(iv); }, per);
+  await new Promise((r) => setTimeout(r, 300 + Math.random() * 700));
+  if (my !== token) return;
+  await speak(PHRASE, rate);
+  clearInterval(iv); $('say').textContent = PHRASE;
+  if (my !== token || paused) return;
+  lookPhase();
+}
+function lookPhase() {
+  phase = 'look'; document.body.className = 'look'; facingTarget = 1; sfxTurn();
+  $('say').textContent = '👀 Nie ruszać się!';
+  const now = performance.now();
+  graceUntil = now + 600;                         // czas na odwrócenie się i zatrzymanie
+  lookUntil = graceUntil + 2500 + Math.random() * 3000;
+  ref = null; refN = 0;
+}
+function caught(blocks) {
+  phase = 'caught'; token++; document.body.className = 'caught';
+  try { speechSynthesis.cancel(); } catch (e) {}
+  sfxCaught(); try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) {}
+  drawPreview($('snap'), blocks);
+  $('caughtBox').style.display = 'flex';
+}
+$('contBtn').onclick = () => { $('caughtBox').style.display = 'none'; round++; greenPhase(); };
+$('finish').onclick = () => {
+  if (phase === 'idle') return;
+  token++; phase = 'win'; try { speechSynthesis.cancel(); } catch (e) {}
+  sfxWin(); speak('Brawo! Wygrana!', 1);
+  $('winText').textContent = `Meta osiągnięta w rundzie ${round}!`;
+  $('winBox').style.display = 'flex';
+};
+$('newBtn').onclick = () => { $('winBox').style.display = 'none'; round = 1; greenPhase(); };
+$('pauseBtn').onclick = () => {
+  paused = !paused; $('pauseBtn').textContent = paused ? '▶' : '⏸';
+  if (paused) { token++; phase = 'paused'; try { speechSynthesis.cancel(); } catch (e) {} $('say').textContent = '⏸ Pauza'; facingTarget = 0; document.body.className = ''; }
+  else greenPhase();
+};
+$('menuBtn').onclick = () => { token++; phase = 'idle'; try { speechSynthesis.cancel(); } catch (e) {}
+  $('setup').style.display = 'flex'; $('camBtn').hidden = true; $('goBtn').hidden = false; };
+$('goBtn').onclick = () => {
+  audio(); $('setup').style.display = 'none';
+  $('bottom').hidden = false; $('status').hidden = false; $('preview').hidden = false;
+  try { navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => {}); } catch (e) {}
+  round = 1; paused = false; $('pauseBtn').textContent = '⏸';
+  speak('Na miejsca! Zaczynamy!', 1).then(greenPhase);
+};
+
+// ================= Pętla =================
+let lastAn = 0, lastPrev = 0;
+function loop(t) {
+  requestAnimationFrame(loop);
+  facing += (facingTarget - facing) * 0.18;
+  drawWitch(t);
+  if (!$('preview').hidden && video.readyState >= 2 && t - lastPrev > 60) { lastPrev = t; drawPreview($('preview')); }
+  if (phase === 'look' && video.readyState >= 2 && t - lastAn > 66) {   // ok. 15 analiz/s
+    lastAn = t;
+    if (t < graceUntil) return;
+    const g = grab();
+    if (!ref || refN < 3) {   // obraz odniesienia: średnia z 3 pierwszych klatek
+      if (!ref) ref = new Float32Array(g.length);
+      for (let i = 0; i < g.length; i++) ref[i] = (ref[i] * refN + g[i]) / (refN + 1);
+      refN++; return;
+    }
+    const blocks = diffBlocks(g);
+    if (blocks.length > BX * BY * 0.6) { ref = null; refN = 0; return; }   // cały obraz się zmienił = ruszył się telefon/światło
+    if (blocks.length >= SENS[sens].blocks) { caught(blocks); return; }
+    if (t > lookUntil) { round++; greenPhase(); }
+  }
+}
+requestAnimationFrame(loop);
+
+// do testów
+window.__state = () => ({ phase, round });
+</script>
+</body>
+</html>
