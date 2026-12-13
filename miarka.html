@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#141210">
+<title>Miarka AR</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #141210; color: #f3eee7; font-family: system-ui, sans-serif;
+    -webkit-user-select: none; user-select: none; }
+  #home { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 14px; padding: 24px; text-align: center; }
+  #home h1 { margin: 0; font-size: 28px; }
+  #home p { margin: 0; max-width: 380px; color: #cfc6ba; line-height: 1.45; font-size: 15px; }
+  .big { font: 700 18px system-ui; padding: 14px 28px; border-radius: 999px; border: 0; background: #e0a458; color: #141210; }
+  .big:disabled { opacity: .4; }
+  #results { width: 100%; max-width: 380px; text-align: left; }
+  #results h2 { font-size: 16px; margin: 10px 0 6px; }
+  #results li { padding: 6px 0; border-bottom: 1px solid #3a342e; font-variant-numeric: tabular-nums; }
+  #results ol { margin: 0; padding-left: 22px; }
+
+  /* nakładka widoczna w trakcie sesji AR */
+  #overlay { position: fixed; inset: 0; display: none; pointer-events: none; }
+  #overlay.on { display: block; }
+  #overlay > * { pointer-events: auto; }
+  #cross { position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; pointer-events: none; }
+  #cross::before, #cross::after { content: ''; position: absolute; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.5); }
+  #cross::before { left: 14px; top: 0; width: 2px; height: 30px; }
+  #cross::after { top: 14px; left: 0; height: 2px; width: 30px; }
+  #live { position: absolute; left: 50%; top: calc(50% + 26px); transform: translateX(-50%); pointer-events: none;
+    font: 800 22px system-ui; background: rgba(15,13,11,.78); padding: 4px 12px; border-radius: 12px;
+    font-variant-numeric: tabular-nums; display: none; white-space: nowrap; }
+  #status { position: absolute; top: 12px; left: 12px; right: 12px; text-align: center; pointer-events: none;
+    background: rgba(15,13,11,.78); border-radius: 12px; padding: 8px 12px; font-size: 14px; line-height: 1.35; }
+  #modes { position: absolute; top: 64px; left: 50%; transform: translateX(-50%); display: flex;
+    background: rgba(15,13,11,.78); border-radius: 999px; padding: 4px; gap: 4px; }
+  #modes button { font: 600 14px system-ui; border: 0; border-radius: 999px; padding: 8px 12px; background: transparent; color: #fff; }
+  #modes button.on { background: #e0a458; color: #141210; }
+  #tools { position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 12px calc(16px + env(safe-area-inset-bottom));
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .tool { font: 600 14px system-ui; border: 0; border-radius: 14px; padding: 12px 10px; min-width: 76px;
+    background: rgba(15,13,11,.82); color: #fff; }
+  #addBtn { width: 76px; height: 76px; border-radius: 50%; border: 4px solid #fff; background: #e0a458;
+    font: 800 38px/1 system-ui; color: #141210; box-shadow: 0 2px 12px rgba(0,0,0,.4); }
+  #addBtn:disabled { opacity: .45; }
+  #closeBtn { display: none; }
+  .label { position: absolute; transform: translate(-50%, -50%); pointer-events: none; white-space: nowrap;
+    font: 700 15px system-ui; background: #fff; color: #141210; padding: 3px 8px; border-radius: 8px;
+    box-shadow: 0 1px 6px rgba(0,0,0,.35); font-variant-numeric: tabular-nums; }
+  .label.area { background: #e0a458; }
+</style>
+<script type="importmap">
+  { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
+</script>
+</head>
+<body>
+<div id="home">
+  <h1>📏 Miarka AR</h1>
+  <p>Skieruj telefon na podłogę, stół albo ścianę i poruszaj nim powoli, aż pojawi się okrąg. Celuj krzyżykiem i dotknij <b>＋</b>, żeby postawić punkt.</p>
+  <p><b>Odcinek</b> – długość między dwoma punktami.<br><b>Łamana</b> – kilka odcinków po kolei; „Zamknij” liczy obwód i pole.<br><b>Wysokość</b> – punkt na podłodze, potem celuj w górną krawędź obiektu.</p>
+  <button class="big" id="startBtn" disabled>Sprawdzam telefon…</button>
+  <p id="err" style="color:#ff9b8a"></p>
+  <div id="results"></div>
+</div>
+
+<div id="overlay">
+  <div id="status">Poruszaj powoli telefonem, żeby wykryć powierzchnię…</div>
+  <div id="modes">
+    <button data-m="line" class="on">Odcinek</button>
+    <button data-m="poly">Łamana</button>
+    <button data-m="height">Wysokość</button>
+  </div>
+  <div id="cross"></div>
+  <div id="live"></div>
+  <div id="labels"></div>
+  <div id="tools">
+    <button class="tool" id="undoBtn">↶ Cofnij</button>
+    <button id="addBtn" disabled>＋</button>
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <button class="tool" id="closeBtn">Zamknij</button>
+      <button class="tool" id="clearBtn">Wyczyść</button>
+    </div>
+  </div>
+  <button class="tool" id="exitBtn" style="position:absolute;right:12px;top:118px;min-width:auto">✕ Koniec</button>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+
+const $ = (id) => document.getElementById(id);
+const overlay = $('overlay');
+
+// ---------- formatowanie ----------
+const fmtLen = (m) => m < 1 ? (m * 100).toFixed(1).replace('.', ',') + ' cm' : m.toFixed(2).replace('.', ',') + ' m';
+const fmtArea = (m2) => m2 < 1 ? Math.round(m2 * 10000) + ' cm²' : m2.toFixed(2).replace('.', ',') + ' m²';
+
+// ---------- sprawdzenie obsługi ----------
+(async () => {
+  const b = $('startBtn');
+  if (!window.isSecureContext) { $('err').textContent = 'Strona musi być otwarta przez https (np. GitHub Pages).'; b.textContent = 'Niedostępne'; return; }
+  if (!navigator.xr) { $('err').textContent = 'Ta przeglądarka nie obsługuje WebXR. Otwórz stronę w Chrome na Androidzie.'; b.textContent = 'Niedostępne'; return; }
+  try {
+    const ok = await navigator.xr.isSessionSupported('immersive-ar');
+    if (!ok) { $('err').textContent = 'Ten telefon albo przeglądarka nie obsługuje AR (potrzebne: Chrome + Usługi Google Play dla AR).'; b.textContent = 'Niedostępne'; return; }
+  } catch (e) { $('err').textContent = 'Nie udało się sprawdzić obsługi AR.'; b.textContent = 'Niedostępne'; return; }
+  b.disabled = false; b.textContent = 'Rozpocznij pomiar';
+})();
+
+// ---------- scena ----------
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(window.devicePixelRatio);
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.xr.enabled = true;
+renderer.domElement.style.display = 'none';
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.01, 50);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x444444, 2.5));
+
+const ORANGE = 0xe0a458;
+const matPoint = new THREE.MeshBasicMaterial({ color: 0xffffff });
+const matLine = new THREE.MeshBasicMaterial({ color: ORANGE });
+const matLive = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 });
+const sphereGeo = new THREE.SphereGeometry(0.006, 16, 12);
+const cylGeo = new THREE.CylinderGeometry(0.0022, 0.0022, 1, 8, 1); // wysokość 1 m, skalowana
+cylGeo.translate(0, 0.5, 0);
+
+// celownik: płaski pierścień na wykrytej powierzchni
+const reticle = new THREE.Mesh(
+  new THREE.RingGeometry(0.035, 0.045, 32).rotateX(-Math.PI / 2),
+  new THREE.MeshBasicMaterial({ color: 0xffffff }));
+reticle.add(new THREE.Mesh(new THREE.CircleGeometry(0.004, 12).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff })));
+reticle.matrixAutoUpdate = false;
+reticle.visible = false;
+scene.add(reticle);
+
+function makeSegment(mat = matLine) { const m = new THREE.Mesh(cylGeo, mat); scene.add(m); return m; }
+function placeSegment(mesh, a, b) {
+  const d = new THREE.Vector3().subVectors(b, a), len = d.length();
+  mesh.position.copy(a);
+  mesh.scale.set(1, Math.max(len, 1e-4), 1);
+  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+  mesh.visible = len > 1e-4;
+}
+function makePoint(p) { const m = new THREE.Mesh(sphereGeo, matPoint); m.position.copy(p); scene.add(m); return m; }
+
+// ---------- stan pomiarów ----------
+let mode = 'line';
+let items = [];          // gotowe pomiary: { type, objs:[], labels:[{el, pos}], value, text }
+let cur = null;          // pomiar w trakcie: { type, pts:[], objs:[], labels:[] }
+const liveSeg = makeSegment(matLive); liveSeg.visible = false;
+let hitPos = null;       // bieżący punkt pod krzyżykiem
+let heightTarget = null; // w trybie wysokości: punkt na pionie
+
+function addLabel(store, pos, text, cls = '') {
+  const el = document.createElement('div'); el.className = 'label ' + cls; el.textContent = text;
+  $('labels').appendChild(el); store.push({ el, pos: pos.clone() });
+}
+function disposeObjs(rec) {
+  rec.objs.forEach((o) => scene.remove(o));
+  rec.labels.forEach((l) => l.el.remove());
+}
+
+function snap(p) {   // przyciąganie do istniejących punktów (do 2,5 cm)
+  let best = null, bd = 0.025;
+  const all = [...items.flatMap((i) => i.pts || []), ...(cur ? cur.pts : [])];
+  for (const q of all) { const d = q.distanceTo(p); if (d < bd) { bd = d; best = q; } }
+  return best ? best.clone() : p;
+}
+
+function addPoint() {
+  if (mode === 'height' && cur && cur.pts.length === 1) {
+    if (!heightTarget) return;
+    const a = cur.pts[0], b = heightTarget.clone();
+    const seg = makeSegment(); placeSegment(seg, a, b); cur.objs.push(seg, makePoint(b));
+    const h = b.y - a.y;
+    addLabel(cur.labels, a.clone().lerp(b, 0.5), '↕ ' + fmtLen(Math.abs(h)));
+    finish({ type: 'Wysokość', text: fmtLen(Math.abs(h)), pts: [a, b] });
+    return;
+  }
+  if (!hitPos) return;
+  const p = snap(hitPos.clone());
+  if (!cur) cur = { type: mode, pts: [], objs: [], labels: [] };
+  cur.objs.push(makePoint(p));
+  const prev = cur.pts[cur.pts.length - 1];
+  cur.pts.push(p);
+  if (prev) {
+    const seg = makeSegment(); placeSegment(seg, prev, p); cur.objs.push(seg);
+    addLabel(cur.labels, prev.clone().lerp(p, 0.5), fmtLen(prev.distanceTo(p)));
+  }
+  try { navigator.vibrate && navigator.vibrate(20); } catch (e) {}
+  if (mode === 'line' && cur.pts.length === 2) finish({ type: 'Odcinek', text: fmtLen(prev.distanceTo(p)), pts: cur.pts });
+  updateUI();
+}
+
+function polyLength(pts, closed) {
+  let s = 0; for (let i = 1; i < pts.length; i++) s += pts[i - 1].distanceTo(pts[i]);
+  if (closed && pts.length > 2) s += pts[pts.length - 1].distanceTo(pts[0]);
+  return s;
+}
+// pole wielokąta w 3D (metoda Newella) – działa dla punktów leżących na jednej płaszczyźnie
+function polyArea(pts) {
+  const n = new THREE.Vector3();
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i], b = pts[(i + 1) % pts.length];
+    n.x += (a.y - b.y) * (a.z + b.z); n.y += (a.z - b.z) * (a.x + b.x); n.z += (a.x - b.x) * (a.y + b.y);
+  }
+  return n.length() / 2;
+}
+
+function closePoly() {
+  if (!cur || cur.type !== 'poly' || cur.pts.length < 3) return;
+  const a = cur.pts[cur.pts.length - 1], b = cur.pts[0];
+  const seg = makeSegment(); placeSegment(seg, a, b); cur.objs.push(seg);
+  addLabel(cur.labels, a.clone().lerp(b, 0.5), fmtLen(a.distanceTo(b)));
+  const c = cur.pts.reduce((s, p) => s.add(p), new THREE.Vector3()).multiplyScalar(1 / cur.pts.length);
+  const area = polyArea(cur.pts), per = polyLength(cur.pts, true);
+  addLabel(cur.labels, c, 'Pole ' + fmtArea(area), 'area');
+  finish({ type: 'Wielokąt', text: `obwód ${fmtLen(per)}, pole ${fmtArea(area)}`, pts: cur.pts });
+}
+function finishPolyOpen() {
+  if (!cur || cur.type !== 'poly' || cur.pts.length < 2) return;
+  finish({ type: 'Łamana', text: `${cur.pts.length - 1} odc., razem ${fmtLen(polyLength(cur.pts, false))}`, pts: cur.pts });
+}
+
+function finish(res) {
+  items.push({ ...res, objs: cur.objs, labels: cur.labels });
+  cur = null; heightTarget = null;
+  try { navigator.vibrate && navigator.vibrate([30, 40, 30]); } catch (e) {}
+  updateUI();
+}
+
+function undo() {
+  if (cur && cur.pts.length) {
+    // usuń ostatni punkt (i odcinek prowadzący do niego)
+    const lastObjs = cur.pts.length > 1 ? 2 : 1;
+    for (let i = 0; i < lastObjs; i++) scene.remove(cur.objs.pop());
+    if (cur.pts.length > 1) cur.labels.pop().el.remove();
+    cur.pts.pop();
+    if (!cur.pts.length) cur = null;
+  } else if (items.length) {
+    disposeObjs(items.pop());
+  }
+  updateUI();
+}
+function clearAll() {
+  items.forEach(disposeObjs); items = [];
+  if (cur) disposeObjs(cur); cur = null; updateUI();
+}
+
+function setMode(m) {
+  if (cur) { if (cur.type === 'poly' && cur.pts.length >= 2) finishPolyOpen(); else { disposeObjs(cur); cur = null; } }
+  mode = m;
+  document.querySelectorAll('#modes button').forEach((b) => b.classList.toggle('on', b.dataset.m === m));
+  updateUI();
+}
+
+function updateUI() {
+  $('closeBtn').style.display = (cur && cur.type === 'poly' && cur.pts.length >= 3) ? 'block' : 'none';
+  let s;
+  if (!hitPos && !(mode === 'height' && cur)) s = 'Poruszaj powoli telefonem, żeby wykryć powierzchnię…';
+  else if (mode === 'line') s = cur ? 'Wyceluj w drugi koniec i dotknij ＋' : 'Wyceluj w początek i dotknij ＋';
+  else if (mode === 'poly') s = !cur ? 'Postaw pierwszy punkt' : cur.pts.length < 3 ? 'Dodawaj kolejne punkty' : 'Dodawaj punkty albo „Zamknij”, żeby policzyć pole';
+  else s = cur ? 'Celuj krzyżykiem w górną krawędź obiektu i dotknij ＋' : 'Postaw punkt na podłodze tuż przy obiekcie';
+  $('status').textContent = s;
+}
+
+// ---------- sesja AR ----------
+let session = null, refSpace = null, hitSource = null;
+
+async function startAR() {
+  overlay.classList.add('on');
+  try {
+    session = await navigator.xr.requestSession('immersive-ar', {
+      requiredFeatures: ['hit-test'],
+      optionalFeatures: ['dom-overlay'],
+      domOverlay: { root: overlay } });
+  } catch (e) { overlay.classList.remove('on'); $('err').textContent = 'Nie udało się uruchomić AR: ' + e.message; return; }
+
+  renderer.domElement.style.display = 'block';
+  renderer.xr.setReferenceSpaceType('local');
+  await renderer.xr.setSession(session);
+  refSpace = renderer.xr.getReferenceSpace();
+  const viewer = await session.requestReferenceSpace('viewer');
+  hitSource = await session.requestHitTestSource({ space: viewer });
+
+  // dotknięcie ekranu (poza przyciskami) też stawia punkt
+  session.addEventListener('select', addPoint);
+  session.addEventListener('end', onEnd);
+  updateUI();
+  renderer.setAnimationLoop(onFrame);
+}
+
+// przyciski nie mają wywoływać "select" w AR
+document.querySelectorAll('#tools, #modes, #exitBtn').forEach((el) =>
+  el.addEventListener('beforexrselect', (e) => e.preventDefault()));
+
+$('startBtn').onclick = startAR;
+$('addBtn').onclick = addPoint;
+$('undoBtn').onclick = undo;
+$('clearBtn').onclick = clearAll;
+$('closeBtn').onclick = closePoly;
+$('exitBtn').onclick = () => session && session.end();
+document.querySelectorAll('#modes button').forEach((b) => b.onclick = () => setMode(b.dataset.m));
+
+function onEnd() {
+  if (cur && cur.type === 'poly' && cur.pts.length >= 2) finishPolyOpen();
+  renderer.setAnimationLoop(null);
+  overlay.classList.remove('on');
+  renderer.domElement.style.display = 'none';
+  hitSource = null; session = null;
+  // lista wyników na ekranie startowym
+  const r = $('results');
+  r.innerHTML = items.length ? '<h2>Twoje pomiary</h2><ol>' + items.map((i) => `<li><b>${i.type}:</b> ${i.text}</li>`).join('') + '</ol>' : '';
+  items.forEach(disposeObjs); items = []; cur = null;
+}
+
+// ---------- pętla klatek ----------
+const tmpV = new THREE.Vector3();
+function project(p) {
+  const cam = renderer.xr.getCamera();
+  const c = cam.cameras && cam.cameras.length ? cam.cameras[0] : cam;
+  tmpV.copy(p).project(c);
+  if (tmpV.z > 1) return null;  // za kamerą
+  return { x: (tmpV.x + 1) / 2 * window.innerWidth, y: (1 - tmpV.y) / 2 * window.innerHeight };
+}
+function placeLabels(list) {
+  for (const l of list) {
+    const s = project(l.pos);
+    if (!s) { l.el.style.display = 'none'; continue; }
+    l.el.style.display = ''; l.el.style.left = s.x + 'px'; l.el.style.top = s.y + 'px';
+  }
+}
+
+function onFrame(t, frame) {
+  if (!frame) return;
+  hitPos = null;
+  if (hitSource) {
+    const res = frame.getHitTestResults(hitSource);
+    if (res.length) {
+      const pose = res[0].getPose(refSpace);
+      if (pose) {
+        reticle.visible = true;
+        reticle.matrix.fromArray(pose.transform.matrix);
+        hitPos = new THREE.Vector3().setFromMatrixPosition(reticle.matrix);
+      }
+    } else reticle.visible = false;
+  }
+
+  // linia "na żywo" od ostatniego punktu do krzyżyka
+  const live = $('live');
+  liveSeg.visible = false; live.style.display = 'none';
+  heightTarget = null;
+  if (cur && cur.pts.length) {
+    const last = cur.pts[cur.pts.length - 1];
+    if (mode === 'height') {
+      // najbliższy punkt pionowej prostej (od punktu na podłodze) do promienia z kamery
+      const cam = renderer.xr.getCamera();
+      const C = new THREE.Vector3().setFromMatrixPosition(cam.matrixWorld);
+      const d = new THREE.Vector3(0, 0, -1).applyQuaternion(new THREE.Quaternion().setFromRotationMatrix(cam.matrixWorld)).normalize();
+      const u = new THREE.Vector3(0, 1, 0), w0 = new THREE.Vector3().subVectors(C, last);
+      const b = d.dot(u), dd = d.dot(w0), e = u.dot(w0), den = 1 - b * b;
+      if (den > 1e-4) {
+        const h = (e - b * dd) / den;
+        heightTarget = last.clone().addScaledVector(u, h);
+        placeSegment(liveSeg, last, heightTarget);
+        live.style.display = 'block'; live.textContent = '↕ ' + fmtLen(Math.abs(h));
+      }
+    } else if (hitPos) {
+      const p = snap(hitPos);
+      placeSegment(liveSeg, last, p);
+      let txt = fmtLen(last.distanceTo(p));
+      if (mode === 'poly' && cur.pts.length > 1) txt += '  (razem ' + fmtLen(polyLength([...cur.pts, p], false)) + ')';
+      live.style.display = 'block'; live.textContent = txt;
+    }
+  }
+  $('addBtn').disabled = !(hitPos || (mode === 'height' && cur && heightTarget));
+
+  renderer.render(scene, camera);
+
+  placeLabels(items.flatMap((i) => i.labels));
+  if (cur) placeLabels(cur.labels);
+  if (!cur || !cur.pts.length) updateUIThrottled();
+}
+let lastUI = 0;
+function updateUIThrottled() { const n = performance.now(); if (n - lastUI > 300) { lastUI = n; updateUI(); } }
+
+window.addEventListener('resize', () => {
+  if (!renderer.xr.isPresenting) { renderer.setSize(window.innerWidth, window.innerHeight); camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); }
+});
+</script>
+</body>
+</html>
