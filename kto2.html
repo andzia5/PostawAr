@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Kto tu kłamie? Kanał 13</title>
+<meta name="claude:search" content="Towarzyska gra horror na jednym telefonie przekazywanym przy stole, w stylu analog horror i starej kasety VHS. Gracze dostają tajne role (opętani, medium, egzorcysta, goście), w nocy odbierają telefony i SMS-y od duchów, a w dzień naradzają się i głosują, kto kłamie. Podobna do Mafii i Wilkołaków, z lektorem, muzyką i efektami straszenia.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=VT323&family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#05060a;--ink:#e6efe6;--dim:#8d978f;--red:#ff2b2b;--blue:#1230ff;--green:#3dff8a;--card:#0e1117;--line:#2a3030}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{min-height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 'Special Elite',Georgia,serif;overflow-x:clip;-webkit-user-select:none;user-select:none}
+.osd,button,h1,h2,.big{font-family:'VT323',ui-monospace,monospace;font-weight:400}
+h1,h2{margin:0;line-height:1.05}
+p{margin:.6em 0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#scan{position:fixed;inset:0;pointer-events:none;z-index:60;background:repeating-linear-gradient(0deg,rgba(0,0,0,.28) 0 1px,transparent 1px 3px)}
+#vig{position:fixed;inset:0;pointer-events:none;z-index:59;background:radial-gradient(ellipse at center,transparent 50%,rgba(0,0,0,.8))}
+#noise{position:fixed;inset:0;width:100%;height:100%;opacity:.08;pointer-events:none;z-index:58;image-rendering:pixelated}
+#track{position:fixed;left:0;right:0;top:-20px;height:16px;pointer-events:none;z-index:61;background:linear-gradient(transparent,rgba(255,255,255,.1),transparent);animation:track 9s linear infinite}
+@keyframes track{to{transform:translateY(110vh)}}
+.osdbar{position:fixed;left:0;right:0;z-index:62;display:flex;justify-content:space-between;padding:10px 16px;font-size:22px;letter-spacing:1px;pointer-events:none;text-shadow:2px 0 rgba(255,0,0,.5),-2px 0 rgba(0,200,255,.5)}
+#osdT{top:0}#osdB{bottom:0}.osdbar span{white-space:nowrap}
+#rec{color:var(--red)}
+#rec.blink{animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+</style>
+<canvas id="noise" width="160" height="100"></canvas>
+<div id="track"></div><div id="scan"></div><div id="vig"></div>
+<div class="osdbar osd" id="osdT"><span id="rec">▶ PLAY</span><span id="ch">KANAŁ 13</span></div>
+<div class="osdbar osd" id="osdB"><span id="clock">31.10.1997 03:13:00</span><span id="sp">SP</span></div>
+
+<style>
+#app{max-width:560px;margin:0 auto;min-height:100dvh;padding:58px 18px 56px;display:flex;flex-direction:column}
+.screen{flex:1;display:flex;flex-direction:column;gap:14px;animation:tvin .55s ease-out}
+@keyframes tvin{0%{opacity:0;transform:scaleY(.02);filter:brightness(4)}40%{opacity:1;transform:scaleY(1.02)}100%{transform:none;filter:none}}
+.title{font-size:clamp(58px,17vw,96px);text-align:center;letter-spacing:2px;text-shadow:3px 0 var(--red),-3px 0 #00d5ff;animation:jit 3s infinite}
+@keyframes jit{0%,92%,100%{transform:none}93%{transform:translate(-3px,1px) skewX(8deg)}95%{transform:translate(4px,-1px)}97%{transform:skewX(-6deg)}}
+.sub{text-align:center;color:var(--dim);font-size:24px}
+.big{font-size:clamp(44px,13vw,72px);text-align:center;line-height:1}
+.kicker{font-family:'VT323',monospace;color:var(--red);font-size:24px;text-align:center}
+.mid{flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px}
+.btn{display:block;width:100%;min-height:56px;padding:10px 16px;font-size:28px;color:var(--ink);background:transparent;border:2px solid var(--ink);cursor:pointer;letter-spacing:1px;text-align:center}
+.btn.pri{background:var(--ink);color:#000}
+.btn.red{background:var(--red);border-color:var(--red);color:#000}
+.btn.ghost{border-color:var(--line);color:var(--dim);font-size:22px;min-height:46px}
+.btn:disabled{opacity:.3}
+.btn:focus-visible,.pl:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.stack{display:flex;flex-direction:column;gap:10px}
+.box{border:1px solid var(--line);background:var(--card);padding:14px 16px}
+.box.red{border-color:var(--red)}
+.small{font-size:14px;color:var(--dim)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pl{min-height:54px;font-size:26px;background:var(--card);color:var(--ink);border:2px solid var(--line);cursor:pointer;overflow-wrap:anywhere}
+.pl.sel{border-color:var(--red);background:#2a0707;color:#fff}
+.pl.wide{grid-column:1/-1}
+.story{font-size:19px;line-height:1.65;min-height:9em}
+.story::after{content:'▌';animation:blink 1s steps(2) infinite;color:var(--red)}
+.story.done::after{content:''}
+</style>
+<main id="app"></main>
+
+<style>
+.slot{margin:30px auto;width:240px;height:150px;background:#111;border:3px solid #333;position:relative;box-shadow:0 0 60px rgba(255,0,0,.15)}
+.slot::before{content:'';position:absolute;left:20px;right:20px;top:26px;height:22px;background:#000;border:2px solid #222}
+.slot i{position:absolute;left:52px;top:68px;width:136px;height:54px;background:#1a1a1a;border:2px solid #444;animation:push 2.4s ease-in-out infinite}
+.slot i::before,.slot i::after{content:'';position:absolute;top:12px;width:26px;height:26px;border-radius:50%;border:5px dotted #555}
+.slot i::before{left:18px}.slot i::after{right:18px}
+@keyframes push{50%{transform:translateY(-14px)}}
+.bars{position:fixed;inset:0;z-index:57;display:grid;grid-template-columns:repeat(7,1fr)}
+.bars b:nth-child(1){background:#c0c0c0}.bars b:nth-child(2){background:#c0c000}.bars b:nth-child(3){background:#00c0c0}.bars b:nth-child(4){background:#00c000}.bars b:nth-child(5){background:#c000c0}.bars b:nth-child(6){background:#c00000}.bars b:nth-child(7){background:#0000c0}
+.hold{position:relative;height:300px;border:2px dashed var(--line);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;cursor:pointer;touch-action:none;background:var(--card)}
+.hold .fp{width:90px;height:110px;color:var(--dim)}
+.hold .face{display:none;position:absolute;inset:0;padding:18px;text-align:center;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#000;border:2px solid var(--ink)}
+.hold.on .face{display:flex;animation:tvin .25s}
+.hold.on.evil .face{border-color:var(--red);box-shadow:inset 0 0 60px rgba(255,0,0,.35)}
+.ric{width:96px;height:72px}
+.rname{font-family:'VT323',monospace;font-size:52px;line-height:1}
+.evil .rname{color:var(--red)}
+.meter{height:10px;background:#111;border:1px solid var(--line)}
+.meter i{display:block;height:100%;width:0;background:var(--red);transition:width .1s linear}
+</style>
+
+<style>
+.tv{background:var(--blue);color:#fff;padding:16px 16px 20px;border:0;box-shadow:0 0 40px rgba(18,48,255,.35)}
+.tv h2{font-size:34px;background:#fff;color:var(--blue);display:inline-block;padding:0 8px;margin-bottom:8px}
+.ln{opacity:0;animation:lnin .6s forwards;margin:.5em 0}
+@keyframes lnin{0%{opacity:0;filter:blur(4px)}100%{opacity:1;filter:none}}
+.ln.r{color:#ffd0d0}
+.timer{font-size:clamp(96px,30vw,150px);text-align:center;line-height:.9;font-family:'VT323',monospace}
+.timer.low{color:var(--red);animation:jit .5s infinite}
+.stamp{font-family:'VT323',monospace;font-size:clamp(60px,18vw,96px);text-align:center;border:6px solid currentColor;padding:4px 10px;transform:rotate(-8deg);margin:20px auto;animation:stamp .35s cubic-bezier(.2,2,.5,1)}
+@keyframes stamp{0%{transform:scale(3) rotate(-8deg);opacity:0}100%{transform:rotate(-8deg) scale(1);opacity:1}}
+.ok{color:var(--green)}.bad{color:var(--red)}
+.call{position:fixed;inset:0;z-index:40;background:linear-gradient(#141a14,#000);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:90px 24px 80px;text-align:center}
+.av{width:130px;height:130px;border-radius:50%;background:#222;margin:22px auto;position:relative;overflow:hidden;box-shadow:0 0 0 0 rgba(61,255,138,.6);animation:ring 1.3s infinite}
+.av canvas{width:100%;height:100%}
+@keyframes ring{70%{box-shadow:0 0 0 26px rgba(61,255,138,0)}}
+.ans{width:84px;height:84px;border-radius:50%;background:#19c25b;border:0;font-size:40px;color:#fff;cursor:pointer;animation:wob .5s infinite}
+.ans.end{background:#d42a2a;animation:none}
+@keyframes wob{25%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}}
+.notif{position:fixed;left:10px;right:10px;top:-120px;z-index:45;max-width:540px;margin:auto;background:rgba(30,30,34,.96);border-radius:16px;padding:12px 16px;font-family:system-ui,sans-serif;font-size:15px;color:#fff;transition:top .45s cubic-bezier(.2,1.4,.5,1);cursor:pointer}
+.notif.in{top:54px}
+.notif b{display:block;font-size:13px;color:#aaa}
+.sms{font-family:system-ui,sans-serif;background:#1d1f24;border-radius:18px 18px 18px 4px;padding:14px 16px;font-size:18px;line-height:1.4;color:#fff;max-width:92%}
+.glitch{animation:gl .25s steps(2) 6}
+@keyframes gl{0%{transform:translate(4px,0);filter:hue-rotate(90deg) contrast(2)}50%{transform:translate(-5px,2px);filter:invert(1)}}
+</style>
+
+<style>
+.scare{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;background:#000;pointer-events:none}
+.s-face svg{width:92vmin;height:92vmin;animation:lunge .6s ease-in forwards;filter:contrast(1.6) grayscale(.4)}
+@keyframes lunge{0%{transform:scale(.4)}100%{transform:scale(1.4)}}
+.eyes{display:flex;gap:46px;opacity:0;animation:eyes 2.2s forwards}
+.eyes i{width:22px;height:12px;border-radius:50%;background:var(--red);box-shadow:0 0 22px 8px rgba(255,0,0,.7)}
+@keyframes eyes{30%{opacity:1}80%{opacity:1}100%{opacity:0}}
+.s-nosig{background:var(--blue)}
+.nosig,.bat{font-size:48px;text-align:center;color:#fff;line-height:1}
+.nosig small,.bat small{font-size:24px}
+.typed{font-size:40px;color:#ddd;padding:24px;text-align:center}
+.s-crack{background:transparent}
+.s-crack svg{width:100%;height:100%}
+.s-bat{animation:flick 1.8s steps(1) forwards}
+@keyframes flick{0%,60%{opacity:1}62%{opacity:0}66%{opacity:1}70%,100%{opacity:0}}
+.lurk{position:fixed;right:-60px;bottom:22vh;width:90px;z-index:39;pointer-events:none;animation:lurk 5s ease-in-out forwards}
+@keyframes lurk{0%,100%{transform:translateX(0)}40%,60%{transform:translateX(-62px)}}
+.dial{position:relative;width:280px;height:280px;border-radius:50%;border:2px solid var(--line);margin:0 auto;background:radial-gradient(circle,#1a0808,#000 70%)}
+.dial span{position:absolute;left:50%;top:50%;font:22px 'VT323',monospace;white-space:nowrap;color:var(--ink)}
+.dial span.dead{color:#555;text-decoration:line-through}
+.dial span.hit{color:var(--red);text-shadow:0 0 12px red;font-size:28px}
+.arrow{position:absolute;left:50%;top:50%;width:22px;height:104px;margin:-104px 0 0 -11px;transform-origin:50% 100%;background:linear-gradient(var(--red),#400);clip-path:polygon(50% 0,100% 28%,66% 28%,66% 100%,34% 100%,34% 28%,0 28%)}
+.arrow.anim{transition:transform 3.2s cubic-bezier(.12,.7,.2,1)}
+.candle{width:140px;margin:0 auto;cursor:pointer;touch-action:none}
+.candle .flame{transform-origin:60px 70px;transform:scale(var(--f,1));animation:flame .15s infinite alternate;transition:opacity .4s}
+@keyframes flame{to{transform:scale(var(--f,1)) skewX(4deg) scaleY(1.06)}}
+.candle .smoke{opacity:0}
+.candle.out .flame{opacity:0}
+.candle.out .smoke{animation:smoke 1.2s forwards}
+@keyframes smoke{0%{opacity:.8;transform:translateY(0)}100%{opacity:0;transform:translateY(-40px)}}
+.flip{animation:flip 2.4s ease-in-out infinite}
+@keyframes flip{0%,30%{transform:none}60%,100%{transform:rotateY(180deg) translateY(30px)}}
+.cam{position:relative;width:200px;height:200px;margin:0 auto;border-radius:50%;overflow:hidden;border:3px solid var(--red);background:#000}
+.cam video,.mirror video{width:100%;height:100%;object-fit:cover;filter:grayscale(1) contrast(1.7) brightness(.75);transform:scaleX(-1)}
+.ghostfig{position:absolute;right:4%;bottom:0;width:42%;opacity:0;transition:opacity 2s}
+.ghostfig.on{opacity:.92}
+.scanl{position:absolute;left:0;right:0;height:3px;background:rgba(255,40,40,.8);box-shadow:0 0 12px red;animation:scanl 1.6s linear infinite alternate}
+@keyframes scanl{from{top:5%}to{top:95%}}
+.mirror{position:absolute;inset:0}
+.mrec{position:absolute;top:60px;left:16px;color:var(--red);font-size:30px}
+.set{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:16px}
+.seg{display:flex;flex-wrap:wrap;gap:4px}
+.seg button{min-height:40px;min-width:44px;padding:0 10px;font-size:22px;background:transparent;color:var(--dim);border:1px solid var(--line);cursor:pointer}
+.seg button.on{background:var(--ink);color:#000;border-color:var(--ink)}
+.nm{display:flex;gap:8px}
+.nm input,select{flex:1;font:16px 'Special Elite',serif;background:var(--card);color:var(--ink);border:1px solid var(--line);padding:12px;min-height:48px;-webkit-user-select:text;user-select:text}
+.nm button{width:48px;font-size:26px;background:transparent;color:var(--dim);border:1px solid var(--line);cursor:pointer}
+.roles{display:flex;flex-direction:column;gap:6px}
+.roles div{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0}
+.dead{color:var(--dim);text-decoration:line-through}
+</style>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const app=$('#app');
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+
+/* ---------- treści ---------- */
+const STORIES=[
+ 'Znaleźliście w piwnicy starego dworku kasetę VHS bez naklejki. Ktoś napisał na niej flamastrem tylko: NIE OGLĄDAJCIE RAZEM. Obejrzeliście. Od tej pory telewizor włącza się sam o 3:13, a jedno z was patrzy w ekran trochę za długo.',
+ 'Nocny pociąg do Zakopanego stanął w środku lasu. Konduktor poszedł sprawdzić, co się stało, i nie wrócił. W przedziale jest was tyle samo, co przed tunelem. Ale ktoś oddycha inaczej.',
+ 'Zamieć odcięła schronisko w Bieszczadach. Radio łapie tylko jedną stację, której nie ma w żadnym spisie. Spiker powoli czyta wasze imiona. Po kolei.',
+ 'Lokalna telewizja przerwała nadawanie w 1997 roku, w połowie wiadomości. Dziś w nocy sygnał wrócił. Kanał 13 nadaje obraz z waszego pokoju.',
+ 'Obóz nad jeziorem zamknięto po jednym lecie. Przyjechaliście tu na ognisko. Kiedy ogień przygasł, ktoś zaczął nucić piosenkę, której nikt z was nie zna.',
+ 'Kamienica na Pradze, mieszkanie numer 13. Poprzedni lokatorzy wyprowadzili się w jedną noc i zostawili włączony magnetowid. Kaseta wciąż się kręci.',
+ 'Wesele w remizie miało trwać do świtu. Tyle że świt nie przyszedł. Orkiestra od trzech godzin gra ten sam kawałek, a niektórzy goście przestali mrugać.',
+ 'Latarnia na Helu zgasła pierwszy raz od stu lat. W ciemności coś wyszło z morza. Teraz siedzi z wami przy stole i mówi waszymi głosami.'
+];
+const TASKS=[
+ 'Zanim zacznie się narada, powiedz na głos słowo „lalka” w dowolnym zdaniu.',
+ 'Zanim zacznie się narada, powiedz na głos: „ale dziś zimno”.',
+ 'Zanim zacznie się narada, użyj w jakimś zdaniu słowa „świeca”.',
+ 'Zanim zacznie się narada, powiedz na głos dowolną liczbę większą niż sto.',
+ 'Zanim zacznie się narada, zapytaj na głos: „słyszeliście to?”.',
+ 'Zanim zacznie się narada, powiedz zdanie, w którym pojawi się jakiś kolor.',
+ 'Zanim zacznie się narada, powiedz na głos słowo „kaseta”.',
+ 'Zanim zacznie się narada, powiedz: „dobrze, że już jest jasno”.',
+ 'Zanim zacznie się narada, zacznij jakieś zdanie od słów „szczerze mówiąc”.',
+ 'Zanim zacznie się narada, powiedz na głos słowo „antena”.'
+];
+const CURSES=[
+ 'Dziś wolno mówić tylko szeptem.',
+ 'Nie wolno wskazywać palcem, oprócz głosowania.',
+ 'Zanim ktoś coś powie, musi najpierw powiedzieć: „proszę o głos”.',
+ 'Zakaz wypowiadania imion. Mówcie tylko „ta osoba”.',
+ 'Kto pierwszy się zaśmieje, broni się przez 10 sekund.',
+ 'Każdy mówi jedno zdanie o tym, co robił w nocy. Jedno z tych zdań może być kłamstwem.',
+ 'Nie wolno powiedzieć słowa „nie”.',
+ 'Każdy mówi z zamkniętymi oczami.'
+];
+const CREEPY=['Jestem pod stołem.','Policzyłem was. Jest o jedną osobę za dużo.','Widzę twój ekran.','Nie odpisuj.','Ta kaseta wciąż nagrywa.','Kanał 13 nigdy nie przestał nadawać.','Ktoś z was mrugnął dwa razy. Widziałem.'];
+const MOCK=['Hi, hi… Nie powiem. Zgadujcie.','Ja też kiedyś głosowałem źle. Dlatego tu jestem.','Najciszej siedzi ten, kto najwięcej wie.','Przewińcie taśmę. Odpowiedź już padła.'];
+const TIPS=['Udawaj medium: „sprawdziłem kogoś w nocy” brzmi bardzo wiarygodnie.','Nie broń wspólnika za mocno. To zdradza najszybciej.','Dopytuj innych, co słyszeli w nocy. Kto pyta, ten wygląda na niewinnego.','Mów mało, głosuj pewnie.','Podrzuć ślad na kogoś, kto dużo mówi. Zły duch go potwierdzi.'];
+
+const IC={
+ eye:'<svg class="ric" viewBox="0 0 100 70"><path d="M4 35Q50-8 96 35Q50 78 4 35Z" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="50" cy="35" r="16" fill="currentColor"/><ellipse cx="50" cy="35" rx="4" ry="12" fill="#000"/></svg>',
+ ball:'<svg class="ric" viewBox="0 0 100 80"><circle cx="50" cy="34" r="28" fill="none" stroke="currentColor" stroke-width="4"/><path d="M36 26q8-10 18-8" stroke="currentColor" stroke-width="3" fill="none"/><path d="M28 64h44l6 12H22z" fill="currentColor"/></svg>',
+ candle:'<svg class="ric" viewBox="0 0 100 80"><path d="M50 6q10 12 0 22q-10-10 0-22z" fill="#ffb347"/><rect x="40" y="30" width="20" height="40" fill="currentColor"/><rect x="28" y="70" width="44" height="6" fill="currentColor"/></svg>',
+ key:'<svg class="ric" viewBox="0 0 100 80"><circle cx="30" cy="40" r="16" fill="none" stroke="currentColor" stroke-width="5"/><path d="M46 40h44M78 40v14M88 40v10" stroke="currentColor" stroke-width="5"/></svg>'
+};
+const ROLES={
+ opetany:{n:'OPĘTANY',evil:1,ic:IC.eye,d:'Coś w tobie zamieszkało. W nocy razem ze wspólnikami wybierasz, kogo zabierze ciemność. Możesz podrzucić fałszywy ślad, a zły duch będzie go potwierdzał.'},
+ medium:{n:'MEDIUM',ic:IC.ball,d:'Co noc dotykasz duszy jednej osoby i dowiadujesz się, czy jest czysta, czy opętana.'},
+ egzorcysta:{n:'EGZORCYSTA',ic:IC.candle,d:'Co noc zapalasz świecę nad jedną osobą (możesz nad sobą). Ciemność jej nie zabierze. Nie możesz chronić tej samej osoby dwie noce z rzędu.'},
+ gosc:{n:'GOŚĆ',ic:IC.key,d:'Jesteś tu tylko na jedną noc. Nie masz mocy, ale masz oczy, uszy i głos. Znajdźcie opętanych, zanim będzie za późno.'}
+};
+const FACE='<svg viewBox="0 0 200 240"><defs><radialGradient id="fg" cx="50%" cy="40%"><stop offset="0" stop-color="#e8e4dc"/><stop offset="1" stop-color="#6b665e"/></radialGradient></defs><ellipse cx="100" cy="120" rx="68" ry="96" fill="url(#fg)"/><ellipse cx="72" cy="104" rx="15" ry="22" fill="#000"/><ellipse cx="128" cy="104" rx="15" ry="22" fill="#000"/><circle cx="72" cy="108" r="2.5" fill="#f00"/><circle cx="128" cy="108" r="2.5" fill="#f00"/><path d="M96 130l4 16 4-16" fill="#3a3530"/><path d="M62 176q38 40 76 0q-38 18-76 0z" fill="#000"/></svg>';
+const SHADOW='<svg viewBox="0 0 100 200"><path d="M50 10c18 0 28 14 28 32s-10 30-14 34c22 8 34 30 34 70v54H2v-54c0-40 12-62 34-70-4-4-14-16-14-34S32 10 50 10z" fill="#000" opacity=".88"/><circle cx="41" cy="42" r="3" fill="#fff"/><circle cx="59" cy="42" r="3" fill="#fff"/></svg>';
+const CANDLE='<svg viewBox="0 0 120 220"><g class="flame"><path d="M60 8q24 34 6 62q-6 10-12 0q-18-28 6-62z" fill="#ffb347"/><path d="M60 34q10 18 2 32q-4 4-6 0q-6-16 4-32z" fill="#fff3c4"/></g><g class="smoke" fill="none" stroke="#999" stroke-width="3"><path d="M60 70q-10-20 4-36t-4-30"/></g><rect x="44" y="76" width="32" height="120" fill="#e9e1d6"/><path d="M44 76q16 10 32 0v20q-6 6-6 20q-4-12-10-8q-6-14-16-12z" fill="#d6cdbf"/><rect x="24" y="196" width="72" height="12" fill="#555"/></svg>';
+const PHONE='<svg viewBox="0 0 120 120" class="flip"><rect x="36" y="14" width="48" height="92" rx="8" fill="none" stroke="currentColor" stroke-width="4"/><rect x="42" y="24" width="36" height="66" fill="currentColor" opacity=".3"/><path d="M8 112h104" stroke="currentColor" stroke-width="4"/></svg>';
+const CRACK='<svg viewBox="0 0 100 100" preserveAspectRatio="none"><g stroke="#fff" stroke-width=".35" fill="none" opacity=".85"><path d="M62 38L40 10M62 38L90 20M62 38L98 52M62 38L80 92M62 38L30 70M62 38L4 44M50 26L44 30M78 62L88 66M45 54L38 50"/><circle cx="62" cy="38" r="3"/><circle cx="62" cy="38" r="7"/></g></svg>';
+const DOLL='<svg viewBox="0 0 90 160"><circle cx="45" cy="40" r="32" fill="#e9e1d6"/><path d="M13 36q2-34 32-34t32 34q-10-18-32-18t-32 18z" fill="#2b1a10"/><circle cx="33" cy="42" r="7" fill="#000"/><circle cx="57" cy="42" r="7" fill="#000"/><circle cx="35" cy="40" r="2" fill="#fff"/><path d="M36 60q9 6 18 0" stroke="#8b0000" stroke-width="3" fill="none"/><path d="M20 74h50l10 86H10z" fill="#7a1020"/></svg>';
+
+/* ---------- ustawienia ---------- */
+const DEF={names:['Ola','Kuba','Zosia','Tomek','Ania','Bartek'],evil:0,medium:true,exo:true,talk:120,reveal:true,machine:true,ghosts:true,scare:1,voice:true,music:true,vibe:true,voiceName:'',motion:true,mic:true,cam:true};
+let C=Object.assign({},DEF,store.get('k13_cfg',{}));
+const saveC=()=>store.set('k13_cfg',C);
+let S=null,UI='intro';
+
+/* ---------- dźwięk ---------- */
+let AC=null,master,mus;
+function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=.9;master.connect(AC.destination);mus=AC.createGain();mus.gain.value=.4;mus.connect(master)}catch(e){return null}}if(AC.state==='suspended')AC.resume().catch(()=>{});return AC}
+let NB=null;
+function nbuf(){if(NB)return NB;NB=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return NB}
+let lastSnd=0;
+function noise(dur,o={}){const a=ac();if(!a)return;const{type='bandpass',f=1000,q=1,vol=.3,attack=.01,at=0}=o;lastSnd=Math.max(lastSnd,performance.now()+(at+dur)*1000);const t=a.currentTime+at;const s=a.createBufferSource();s.buffer=nbuf();s.loop=true;const fl=a.createBiquadFilter();fl.type=type;fl.frequency.value=f;fl.Q.value=q;const g=a.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+attack);g.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(fl);fl.connect(g);g.connect(o.dest||master);s.start(t);s.stop(t+dur+.05)}
+function tone(f,dur,o={}){const a=ac();if(!a)return;const{type='sine',vol=.2,attack=.005,at=0,slide=0}=o;if(!o.dest)lastSnd=Math.max(lastSnd,performance.now()+(at+dur)*1000);const t=a.currentTime+at;const os=a.createOscillator();os.type=type;os.frequency.setValueAtTime(f,t);if(slide)os.frequency.exponentialRampToValueAtTime(slide,t+dur);const g=a.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+attack);g.gain.exponentialRampToValueAtTime(.0001,t+dur);os.connect(g);g.connect(o.dest||master);os.start(t);os.stop(t+dur+.05)}
+const SFX={
+ click(){tone(1800,.04,{type:'square',vol:.04});noise(.05,{f:3000,vol:.05})},
+ stat(d=.6){noise(d,{f:2600,q:.4,vol:.22})},
+ heart(){tone(62,.2,{vol:.7,slide:40});tone(55,.22,{vol:.5,slide:35,at:.24})},
+ ring(){for(let i=0;i<2;i++)for(let k=0;k<18;k++)tone(k%2?1250:1550,.05,{type:'square',vol:.035,at:i*.95+k*.045})},
+ sms(){tone(1320,.12,{vol:.14});tone(1760,.3,{vol:.14,at:.13})},
+ sting(){[110,116.5,155.6,233].forEach(f=>tone(f,2,{type:'sawtooth',vol:.08,attack:.01}));noise(1.4,{type:'highpass',f:2000,vol:.3})},
+ boom(){tone(80,1.6,{vol:.8,slide:28});noise(1.2,{type:'lowpass',f:260,vol:.5})},
+ tick(){tone(2100,.03,{type:'square',vol:.04})},
+ whisper(d=1.6){noise(d,{f:2200,q:4,vol:.16,attack:.4});noise(d*.8,{f:3400,q:6,vol:.1,attack:.5,at:.3})},
+ rewind(){tone(180,.7,{type:'sawtooth',vol:.05,slide:1800});noise(.7,{f:4200,vol:.08})},
+ stop(){tone(500,.8,{type:'sawtooth',vol:.07,slide:35})},
+ roll(){for(let i=0;i<28;i++)noise(.07,{type:'lowpass',f:500,vol:.18+i*.012,at:i*.075})},
+ laugh(){for(let i=0;i<6;i++)tone(880+Math.random()*260,.13,{type:'triangle',vol:.06,at:i*.15,slide:640})},
+ knock(){for(let i=0;i<3;i++)noise(.12,{type:'lowpass',f:180,vol:.6,at:i*.32})},
+ creak(){tone(95,1.4,{type:'sawtooth',vol:.04,slide:62})},
+ crack(){noise(.25,{type:'highpass',f:3000,vol:.5});noise(.6,{f:900,vol:.2,at:.05})},
+ bars(){tone(1000,1.3,{vol:.07})},
+ good(){[523,659,784].forEach((f,i)=>tone(f,.6,{type:'triangle',vol:.1,at:i*.09}))},
+ evil(){[146,138,98].forEach((f,i)=>tone(f,1,{type:'sawtooth',vol:.08,at:i*.18}))}
+};
+const vib=p=>{if(C.vibe)try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
+
+/* ---------- czujniki: ruch ---------- */
+const MOT={ok:false,beta:0,gamma:0,alpha:0,acc:0,rot:0};
+let shakeCbs=[],lastShake=0;
+window.addEventListener('deviceorientation',e=>{if(e.beta==null)return;MOT.ok=true;MOT.beta=e.beta;MOT.gamma=e.gamma||0;MOT.alpha=e.alpha||0});
+window.addEventListener('devicemotion',e=>{const a=e.acceleration,g=e.accelerationIncludingGravity,r=e.rotationRate;let m=0;if(a&&a.x!=null)m=Math.hypot(a.x,a.y,a.z);else if(g&&g.x!=null)m=Math.abs(Math.hypot(g.x,g.y,g.z)-9.81);MOT.acc=m;if(r&&r.alpha!=null)MOT.rot=Math.abs(r.alpha);if(m>17&&Date.now()-lastShake>600){lastShake=Date.now();shakeCbs.slice().forEach(f=>f())}});
+const motionOn=()=>C.motion&&MOT.ok;
+const faceDown=()=>Math.abs(MOT.beta)>150;
+function askMotion(){try{if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission)DeviceOrientationEvent.requestPermission().catch(()=>{});if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission)DeviceMotionEvent.requestPermission().catch(()=>{})}catch(e){}}
+
+/* ---------- czujniki: mikrofon ---------- */
+const MIC={an:null,buf:null};
+function micAttach(stream){try{const a=ac();const an=a.createAnalyser();an.fftSize=1024;a.createMediaStreamSource(stream).connect(an);MIC.an=an;MIC.buf=new Float32Array(1024)}catch(e){}}
+async function micOpen(){if(MIC.an)return true;if(!C.mic||!navigator.mediaDevices)return false;try{micAttach(await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:false}}));return!!MIC.an}catch(e){return false}}
+function micLevel(){if(!MIC.an)return 0;MIC.an.getFloatTimeDomainData(MIC.buf);let s=0;for(let i=0;i<MIC.buf.length;i++)s+=MIC.buf[i]*MIC.buf[i];return Math.sqrt(s/MIC.buf.length)}
+
+/* ---------- czujniki: kamera i latarka ---------- */
+const CAM={s:null,f:null,p:null};let torchOK=true;
+async function camOpen(f){if(!C.cam||!navigator.mediaDevices)return null;if(CAM.p)await CAM.p.catch(()=>{});if(CAM.s&&CAM.f===f)return CAM.s;camClose();CAM.p=navigator.mediaDevices.getUserMedia({video:{facingMode:f},audio:false});try{CAM.s=await CAM.p;CAM.f=f}catch(e){CAM.s=null}CAM.p=null;return CAM.s}
+function camClose(){if(CAM.s){CAM.s.getTracks().forEach(t=>t.stop());CAM.s=null;CAM.f=null}}
+async function torch(on){if(!C.cam||!torchOK)return;const s=await camOpen('environment');if(!s){torchOK=false;return}const t=s.getVideoTracks()[0];try{const c=t.getCapabilities?t.getCapabilities():{};if(!c.torch){torchOK=false;camClose();return}await t.applyConstraints({advanced:[{torch:on}]})}catch(e){}}
+let flicking=false;
+async function flicker(p=[90,140,60,260,120,80]){if(!C.cam||!torchOK||flicking)return;flicking=true;try{for(let i=0;i<p.length;i++){await torch(i%2===0);await new Promise(r=>setTimeout(r,p[i]))}await torch(false)}finally{flicking=false}}
+async function askAV(){const wantA=C.mic&&!MIC.an,wantV=C.cam;if((!wantA&&!wantV)||!navigator.mediaDevices)return;try{const s=await navigator.mediaDevices.getUserMedia({audio:wantA?{echoCancellation:true,noiseSuppression:false,autoGainControl:false}:false,video:wantV?{facingMode:'environment'}:false});if(wantA)micAttach(new MediaStream(s.getAudioTracks()));s.getVideoTracks().forEach(t=>{try{const c=t.getCapabilities?t.getCapabilities():{};torchOK=!!c.torch}catch(e){torchOK=false}t.stop()})}catch(e){if(wantA)micOpen()}}
+
+/* muzyka: pozytywka i nocny dron */
+const MEL=[76,72,69,71,72,71,68,64,76,74,72,71,69,0,69,0,72,71,69,68,69,71,72,76,77,76,74,71,72,0,0,0];
+const midi=n=>440*Math.pow(2,(n-69)/12);
+let musMode='',boxT=null,mi=0,drone=null;
+function box(){boxT=setInterval(()=>{const n=MEL[mi++%MEL.length];if(!n)return;const w=1+(Math.random()-.5)*.014;tone(midi(n)*w,1.3,{type:'triangle',vol:.06,dest:mus});tone(midi(n)*2*w,.5,{vol:.018,dest:mus})},430)}
+function droneOn(){const a=ac();if(!a||drone)return;const t=a.currentTime;const g=a.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.55,t+3);g.connect(mus);const nodes=[];[55,55.5,82.4].forEach((f,i)=>{const o=a.createOscillator();o.type=i==2?'triangle':'sawtooth';o.frequency.value=f;const lp=a.createBiquadFilter();lp.type='lowpass';lp.frequency.value=200;o.connect(lp);lp.connect(g);o.start();nodes.push(o)});const n=a.createBufferSource();n.buffer=nbuf();n.loop=true;const nf=a.createBiquadFilter();nf.type='bandpass';nf.frequency.value=420;nf.Q.value=.8;const ng=a.createGain();ng.gain.value=.22;n.connect(nf);nf.connect(ng);ng.connect(g);n.start();const l=a.createOscillator();l.frequency.value=.07;const lg=a.createGain();lg.gain.value=260;l.connect(lg);lg.connect(nf.frequency);l.start();nodes.push(n,l);drone={g,nodes}}
+function droneOff(){if(!drone||!AC)return;const d=drone;drone=null;const t=AC.currentTime;d.g.gain.cancelScheduledValues(t);d.g.gain.setValueAtTime(d.g.gain.value,t);d.g.gain.linearRampToValueAtTime(0,t+1.4);setTimeout(()=>d.nodes.forEach(o=>{try{o.stop()}catch(e){}}),1600)}
+function music(m){if(!C.music)m='';if(m===musMode)return;musMode=m;clearInterval(boxT);boxT=null;droneOff();if(!AC)return;if(m==='box')box();if(m==='drone')droneOn()}
+
+/* odgłosy tła */
+let ambT=null;
+function ambience(on){clearInterval(ambT);ambT=null;if(!on||!C.scare)return;ambT=setInterval(()=>{if(Math.random()<.45)rnd([SFX.whisper,SFX.knock,SFX.creak,SFX.laugh,()=>SFX.stat(.3)])();if(C.scare>0&&Math.random()<.08)lurk()},9000)}
+function lurk(){const d=document.createElement('div');d.className='lurk';d.innerHTML=DOLL;document.body.appendChild(d);setTimeout(()=>d.remove(),5200)}
+
+/* lektor */
+let voices=[];
+function loadVoices(){try{voices=speechSynthesis.getVoices().filter(v=>/^pl/i.test(v.lang))}catch(e){}}
+try{loadVoices();speechSynthesis.onvoiceschanged=loadVoices}catch(e){}
+function say(text,o={}){return new Promise(res=>{if(!C.voice||!('speechSynthesis' in window)){res();return}try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='pl-PL';const v=voices.find(v=>v.name===C.voiceName)||voices[0];if(v)u.voice=v;u.rate=o.rate||(o.ghost?.72:.92);u.pitch=o.pitch!=null?o.pitch:(o.ghost?.1:.65);u.volume=o.vol!=null?o.vol:1;let done=false;const fin=()=>{if(!done){done=true;res()}};u.onend=fin;u.onerror=fin;setTimeout(fin,Math.max(3000,text.length*95));speechSynthesis.speak(u)}catch(e){res()}})}
+const hush=()=>{try{speechSynthesis.cancel()}catch(e){}};
+
+/* ---------- straszenie ---------- */
+function scare(kind,held){if(!C.scare)return;const ks=['eyes','nosig','bat','text','crack'];if(C.scare>1)ks.push('face');if(motionOn())ks.push('cling');if(held&&C.cam&&navigator.mediaDevices)ks.push('mirror','mirror');kind=kind||rnd(ks);const el=document.createElement('div');el.className='scare s-'+kind;let dur=1400,gone=false;
+ const end=()=>{if(gone)return;gone=true;el.remove();shakeCbs=shakeCbs.filter(f=>f!==onShake);if(kind==='mirror')camClose()};
+ const onShake=()=>{if(kind==='cling'){SFX.rewind();SFX.good();vib(80)}end()};shakeCbs.push(onShake);
+ if(['face','crack','nosig'].includes(kind))flicker([60,90,60]);
+ if(kind==='face'){el.innerHTML=FACE;SFX.sting();vib([60,30,240]);dur=650}
+ else if(kind==='cling'){el.style.pointerEvents='auto';el.innerHTML=`<div style="text-align:center;padding:20px"><div style="width:44vmin;margin:0 auto;animation:jit .6s infinite">${DOLL}</div><div class="osd bad" style="font-size:36px">DUCH CZEPIA SIĘ TELEFONU</div><div class="osd" style="font-size:30px">POTRZĄŚNIJ NIM!</div></div>`;dur=9000;const hb=setInterval(()=>{if(gone){clearInterval(hb);return}SFX.heart();vib(60)},900);setTimeout(()=>{el.onclick=end},5000)}
+ else if(kind==='mirror'){el.innerHTML=`<div class="mirror"><video playsinline muted autoplay></video><div class="ghostfig">${SHADOW}</div><div class="osd mrec">● REC</div></div>`;dur=4300;camOpen('user').then(s=>{const v=el.querySelector('video');if(!s||!v||gone){end();return}v.srcObject=s;v.play().catch(()=>{});setTimeout(()=>{const g=el.querySelector('.ghostfig');if(g)g.classList.add('on');SFX.whisper(2.5)},1500);setTimeout(()=>{el.classList.add('glitch');SFX.stat(.6)},3500)})}
+ else if(kind==='eyes'){el.innerHTML='<div class="eyes"><i></i><i></i></div>';SFX.whisper(2);dur=2200}
+ else if(kind==='nosig'){el.innerHTML='<div class="nosig osd">BRAK SYGNAŁU<br><small>KANAŁ 13</small></div>';SFX.stat(1);dur=1100}
+ else if(kind==='bat'){el.innerHTML='<div class="bat osd">▯ 1%<br><small>Telefon zaraz się wyłączy</small></div>';SFX.sms();dur=1800}
+ else if(kind==='text'){const n=holder();const t=n?n+'… nie odwracaj się.':'Widzę was.';el.innerHTML='<div class="typed osd"></div>';let i=0;const iv=setInterval(()=>{const q=el.querySelector('.typed');if(!q){clearInterval(iv);return}q.textContent=t.slice(0,++i);SFX.tick();if(i>=t.length)clearInterval(iv)},70);dur=t.length*70+1200}
+ else if(kind==='crack'){el.innerHTML=CRACK;SFX.crack();vib(120);dur=1800}
+ document.body.appendChild(el);setTimeout(end,dur)}
+
+/* ---------- cisza nocna ---------- */
+let noiseAcc=0,angryAt=0;
+setInterval(()=>{const sp=$('#sp');if(!sp)return;
+ const quiet=S&&!UI&&MIC.an&&((S.phase==='night'&&!['blow','call','callv','sms'].includes(S.nt.step))||S.phase==='nightintro');
+ if(!quiet){noiseAcc=0;sp.textContent='SP';sp.style.color='';return}
+ let busy=performance.now()<lastSnd+500;try{busy=busy||speechSynthesis.speaking}catch(e){}
+ const lv=busy?0:micLevel();const bars=Math.min(5,Math.round(lv*40));sp.textContent='MIC '+'▮'.repeat(bars)+'▯'.repeat(5-bars);sp.style.color=lv>.09?'var(--red)':'';
+ if(lv>.09)noiseAcc+=1;else noiseAcc=Math.max(0,noiseAcc-.5);
+ if(noiseAcc>12&&Date.now()-angryAt>9000){noiseAcc=0;angryAt=Date.now();angry()}},100);
+function angry(){S.noise=(S.noise||0)+1;save();const el=document.createElement('div');el.className='scare';el.style.background='rgba(70,0,0,.88)';el.innerHTML='<div class="nosig osd">CIIIIISZA…<br><small>Duch was słyszy</small></div>';document.body.appendChild(el);SFX.whisper(2);vib([200,100,200]);flicker([60,80,60,80,60]);setTimeout(()=>el.remove(),1800);if(S.noise>=2&&C.scare)setTimeout(()=>scare(),2300)}
+
+/* ---------- butelka duchów ---------- */
+function spinPick(title,cb){
+ const n=S.players.length,step=360/n;
+ const o=document.createElement('div');o.className='call';o.style.zIndex=46;
+ o.innerHTML=`<div><div class="kicker">BUTELKA DUCHÓW</div><p style="margin:4px 0 0">${esc(title)}</p></div><div class="dial"><i class="arrow"></i>${S.players.map((p,k)=>`<span data-s="${k}" class="${p.alive?'':'dead'}" style="transform:translate(-50%,-50%) rotate(${k*step}deg) translateY(-124px) rotate(${-k*step}deg)">${esc(p.name)}</span>`).join('')}</div><div class="stack" style="width:100%;max-width:440px"><p class="sinf" style="text-align:center;margin:0"></p><div class="stack sbt"></div></div>`;
+ document.body.appendChild(o);
+ const arw=o.querySelector('.arrow'),inf=o.querySelector('.sinf'),bt=o.querySelector('.sbt');
+ let iv=null,last=-1;
+ const setArrow=d=>{arw.style.transform=`rotate(${d}deg)`;const s=Math.round(d/step)%n;if(s!==last){last=s;SFX.tick()}};
+ const nearest=s=>{for(let k=0;k<n;k++)for(const q of[s+k,s-k]){const j=((q%n)+n)%n;if(P(j).alive)return j}return alive()[0]};
+ const mk=(t,c,f)=>{const b=document.createElement('button');b.className='btn '+c;b.textContent=t;b.onclick=()=>{SFX.click();f()};bt.appendChild(b)};
+ const finish=seat=>{clearInterval(iv);const t=nearest(seat);o.querySelectorAll('.dial span').forEach(e=>e.classList.toggle('hit',+e.dataset.s===t));SFX.boom();vib(150);flicker([80,80,80]);inf.innerHTML=`Duch wskazał: <b>${esc(nm(t))}</b>`;say('Duch wskazał. '+nm(t));bt.innerHTML='';mk('DALEJ ▶','pri',()=>{o.remove();cb(t)})};
+ const virtual=()=>{clearInterval(iv);bt.innerHTML='';inf.textContent='Butelka się kręci…';const t=rnd(alive());const fin=360*5+t*step+(Math.random()-.5)*step*.6;arw.classList.add('anim');requestAnimationFrame(()=>requestAnimationFrame(()=>{arw.style.transform=`rotate(${fin}deg)`}));SFX.rewind();let k=0;const tk=setInterval(()=>{SFX.tick();if(++k>22)clearInterval(tk)},140);setTimeout(()=>finish(t),3400)};
+ if(motionOn()){
+  inf.textContent=`Połóżcie telefon płasko na środku stołu, górną krawędzią w stronę osoby: ${nm(0)}. Siedzicie w kolejności z listy graczy, zgodnie ze wskazówkami zegara.`;
+  mk('USTAWIONE ▶','pri',()=>{const a0=MOT.alpha;let spun=false,still=0,prev=a0;bt.innerHTML='';inf.textContent='Zakręćcie telefonem!';say('Zakręćcie telefonem.');mk('Nie działa? Zakręć na ekranie','ghost',virtual);
+   iv=setInterval(()=>{const d=((a0-MOT.alpha)%360+360)%360;setArrow(d);const da=Math.abs(((MOT.alpha-prev+540)%360)-180);prev=MOT.alpha;const r=Math.max(MOT.rot,da*10);if(r>150)spun=true;if(spun){still=r<12?still+1:0;if(still>=8)finish(Math.round(d/step)%n)}},100)});
+  mk('Zakręć na ekranie','ghost',virtual)}
+ else{inf.textContent='Dotknij, a duch zakręci butelką.';mk('ZAKRĘĆ ▶','pri',virtual)}}
+function holder(){if(S&&S.phase==='night'&&S.order&&S.order[S.nt.k]!=null)return nm(S.order[S.nt.k]);return ''}
+
+/* ---------- pomocnicze ---------- */
+const P=i=>S.players[i];
+const nm=i=>P(i).name;
+const alive=()=>S.players.map((p,i)=>p.alive?i:-1).filter(i=>i>=0);
+const isEvil=i=>P(i).role==='opetany';
+const list=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' i '+a[a.length-1];
+const autoEvil=n=>n<=6?1:n<=10?2:3;
+function winner(){const a=alive();const e=a.filter(isEvil).length;if(!e)return'good';if(e>=a.length-e)return'evil';return null}
+let T=[];
+const later=(f,ms)=>T.push(setTimeout(f,ms));
+const every=(f,ms)=>T.push(setInterval(f,ms));
+function clearT(){T.forEach(t=>{clearTimeout(t);clearInterval(t)});T=[]}
+
+/* ---------- prawdy i kłamstwa duchów ---------- */
+function soulLine(t,evil){const n=nm(t);return evil?rnd([`${n}… ma w sobie coś obcego.`,`${n} kłamie. Nie ufajcie.`,`Dusza osoby ${n} jest czarna jak taśma.`]):rnd([`Dusza osoby ${n} jest czysta.`,`${n} mówi prawdę.`,`${n} jest po waszej stronie.`])}
+function ghostFact(truth,skip){
+ const pool=alive().filter(i=>i!==skip);
+ if(!truth&&S.frame>=0&&P(S.frame).alive&&S.frame!==skip&&Math.random()<.7)return`Ślad nie kłamie… ${nm(S.frame)} ma w sobie coś obcego.`;
+ if(truth&&Math.random()<.25)return rnd(MOCK);
+ if(pool.length>=2&&Math.random()<.4){const[a,b]=shuffle(pool);const k=(isEvil(a)?1:0)+(isEvil(b)?1:0);const some=truth?k>0:k===0;return some?`Wśród osób ${nm(a)} i ${nm(b)} jest co najmniej jedna opętana dusza.`:`${nm(a)} i ${nm(b)}… obie dusze są czyste.`}
+ const t=rnd(pool);return soulLine(t,truth?isEvil(t):!isEvil(t))}
+
+/* ---------- przebieg gry ---------- */
+function startGame(){
+ const names=C.names.map(s=>s.trim()).filter(Boolean);const n=names.length;
+ const E=Math.min(C.evil||autoEvil(n),Math.ceil(n/2)-1);
+ let r=Array(E).fill('opetany');if(C.medium)r.push('medium');if(C.exo&&n>=5)r.push('egzorcysta');while(r.length<n)r.push('gosc');r=shuffle(r);
+ S={players:names.map((x,i)=>({name:x,role:r[i],alive:true})),night:0,story:rnd(STORIES),lastProt:-1,frame:-1,deal:{i:0,step:'hand',seen:false}};
+ go('story')}
+function startNight(){
+ S.night++;const al=alive();const st=(S.night-1)%al.length;S.order=al.slice(st).concat(al.slice(0,st));
+ S.acts={votes:{},frame:-1,prot:-1,fear:{}};
+ S.ev={call:-1,sms:-1,good:Math.random()<.5,smsGood:Math.random()<.5,task:rnd(TASKS),msg:null,tell:false};
+ if(C.ghosts&&al.length>=3){const sh=shuffle(al);S.ev.call=sh[0];S.ev.sms=sh[1]}
+ S.taskTo=-1;S.nt={k:0,step:'hand',sel:-1,sel2:-1,res:null};S.curse=null;S.talkEnd=0;S.pub=null;S.pubDone=false;S.mcUsed=false;S.noise=0;
+ go('nightintro')}
+function nextAfterAct(){S.nt.step='down';render()}
+function downDone(){const i=S.order[S.nt.k];if(i===S.ev.call&&!S.nt.called){S.nt.step='call';S.nt.called=true}else if(i===S.ev.sms&&!S.nt.texted){S.nt.step='sms';S.nt.texted=true;S.nt.sm={fact:ghostFact(S.ev.smsGood,i),tell:!S.ev.smsGood&&Math.random()<.4,creepy:Math.random()<.5?rnd(CREEPY):''}}else{S.nt.k++;S.nt.step=S.nt.k>=S.order.length?'end':'hand';S.nt.sel=-1;S.nt.sel2=-1;S.nt.res=null;S.nt.called=false;S.nt.texted=false;S.nt.scared=false}render()}
+function resolveNight(){
+ const v=Object.values(S.acts.votes);let victim=-1;
+ if(v.length){const c={};v.forEach(x=>c[x]=(c[x]||0)+1);const m=Math.max(...Object.values(c));victim=+rnd(Object.keys(c).filter(k=>c[k]===m))}
+ const saved=victim>=0&&victim===S.acts.prot;
+ if(victim>=0&&!saved)P(victim).alive=false;
+ S.lastProt=S.acts.prot;S.frame=S.acts.frame;
+ const L=[];
+ if(victim<0)L.push(['Tej nocy ciemność nikogo nie zabrała.']);
+ else if(saved)L.push(['Coś próbowało zabrać jedną osobę… ale nad nią płonęła świeca. Wszyscy są cali.']);
+ else{L.push([`Tej nocy zniknęła jedna osoba: ${nm(victim)}.`,'r']);if(C.reveal)L.push([`Jej karta: ${ROLES[P(victim).role].n}.`])}
+ const w=winner();
+ if(!w){
+  const al=alive();let clue;
+  if(S.frame>=0&&P(S.frame).alive&&Math.random()<.85)clue=`Na taśmie z nocy widać sylwetkę przy oknie. Przypomina osobę: ${nm(S.frame)}.`;
+  else if(Math.random()<.3){const ev=al.filter(isEvil);clue=`Na taśmie z nocy widać sylwetkę przy oknie. Przypomina osobę: ${nm(rnd(ev))}.`}
+  else{const g=shuffle(al).slice(0,Math.min(3,al.length-1));const k=g.filter(isEvil).length;clue=`Kaseta pokazuje: wśród osób ${list(g.map(nm))} ${k===0?'nie ma żadnej opętanej duszy':k===1?'jest dokładnie jedna opętana dusza':'są '+k+' opętane dusze'}.`}
+  L.push([clue]);
+  const f=S.acts.fear;const keys=Object.keys(f).filter(k=>P(+k).alive);if(keys.length){const m=Math.max(...keys.map(k=>f[k]));const top=keys.filter(k=>f[k]===m);if(top.length===1&&m>1)L.push([`Najwięcej osób bało się w nocy: ${nm(+top[0])}.`])}
+  if((S.noise||0)>=2){S.curse=rnd(CURSES);L.push([`Duchy słyszały was w nocy (${S.noise} razy). Za karę klątwa dnia: ${S.curse}`,'r'])}
+  else if(S.night>1||Math.random()<.4){if(Math.random()<.5){S.curse=rnd(CURSES);L.push(['Klątwa dnia: '+S.curse,'r'])}}
+  if(S.taskTo>=0&&P(S.taskTo).alive)L.push(['Ktoś odebrał w nocy telefon od ducha i dostał zadanie. Patrzcie, kto co mówi.'])
+ }
+ S.rep=L;go('morning')}
+function endGame(){S.winner=winner();store.del('k13_save');go('end')}
+
+/* ---------- ekrany ---------- */
+const btn=(a,t,c='',v='',dis=false)=>`<button class="btn ${c}" data-a="${a}" data-v="${v}" ${dis?'disabled':''}>${t}</button>`;
+function grid(ids,o,k,cur,extra=''){return`<div class="grid">${ids.map(i=>`<button class="pl ${cur===i?'sel':''}" data-a="pick" data-o="${o}" data-k="${k}" data-v="${i}">${esc(nm(i))}</button>`).join('')}${extra}</div>`}
+const tog=(k,t)=>`<div class="set"><span>${t}</span><div class="seg"><button class="${C[k]?'on':''}" data-a="cfg" data-k="${k}" data-v="1">TAK</button><button class="${C[k]?'':'on'}" data-a="cfg" data-k="${k}" data-v="0">NIE</button></div></div>`;
+const seg=(k,t,opts)=>`<div class="set"><span>${t}</span><div class="seg">${opts.map(([v,l])=>`<button class="${C[k]==v?'on':''}" data-a="cfg" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div></div>`;
+
+const SCR={
+intro:()=>`<div class="mid"><div class="kicker">ZNALEZIONO KASETĘ</div><div class="slot"><i></i></div><div class="sub">Dotknij, aby włożyć kasetę</div>${btn('insert','▶ WŁÓŻ KASETĘ','pri')}<p class="small" style="text-align:center">Najlepiej po zmroku, przy zgaszonym świetle i z głośnikiem na stole.</p></div>`,
+menu:()=>{const sv=store.get('k13_save',null);return`<div class="mid"><div class="kicker">KASETA NR 13</div><h1 class="title">KTO TU KŁAMIE?</h1><div class="sub">Jeden telefon. Jedna noc. Ktoś z was nie jest sobą.</div><div class="stack" style="margin-top:20px">${btn('setup','▶ NOWA GRA','pri')}${sv&&sv.phase?btn('resume','⏵ KONTYNUUJ PRZERWANĄ'):''}${btn('rules','JAK GRAĆ')}${btn('test','SPRAWDŹ LEKTORA','ghost')}</div></div>`},
+rules:()=>`<h2 style="font-size:44px">JAK GRAĆ</h2>
+<div class="box"><p><b>Cel.</b> Wśród was siedzą <span class="bad">opętani</span>. Reszta musi ich wskazać, zanim ciemność zabierze zbyt wiele osób. Opętani wygrywają, gdy jest ich tylu, co pozostałych.</p>
+<p><b>Role.</b> Telefon wędruje dookoła stołu, każdy po kolei przytrzymuje kartę i poznaje swoją rolę. Opętani znają się nawzajem.</p>
+<p><b>Noc.</b> Telefon znów krąży. Każdy, także zwykły gość, ma swoją cichą akcję, więc nikt nie zgadnie roli po czasie. Ktoś dostanie telefon od ducha, ktoś SMS z zaświatów.</p>
+<p><b>Duchy.</b> Dobry duch mówi prawdę albo drwi. Zły duch zawsze kłamie i potwierdza ślady podrzucone przez opętanych. Czasem zdradza go zakłócenie i chichot.</p>
+<p><b>Świt.</b> Komunikat nadzwyczajny: kto zniknął, co pokazała taśma, czasem klątwa dnia.</p>
+<p><b>Narada.</b> Rozmawiacie na czas. W środku narady przychodzi SMS do odczytania na głos. Raz dziennie można użyć Maszyny Prawdy (myli się mniej więcej raz na trzy razy).</p>
+<p><b>Głosowanie.</b> Na trzy-cztery każdy wskazuje palcem. Osoba z największą liczbą głosów odchodzi.</p>
+<p><b>Czujniki.</b> Na koniec nocnej tury każdy zdmuchuje świecę (u egzorcysty to rzucenie ochrony), a potem kładzie telefon ekranem do stołu. Telefon od ducha dzwoni, gdy telefon leży, i odbiera się go, podnosząc go. W nocy gra nasłuchuje: za hałas duch się złości, a po dwóch razach rano jest klątwa dnia. Butelka duchów to kręcenie telefonem na środku stołu: górna krawędź wskaże osobę. Gdy duch czepia się telefonu, potrząśnij nim. Maszyna Prawdy patrzy przez przednią kamerę i rysuje drżenie ręki.</p></div>
+<p class="small">Gra działa na jednym telefonie, bez internetu po otwarciu. Zadania od duchów polegają tylko na powiedzeniu czegoś na głos.</p>${btn('menu','◀ WRÓĆ')}`,
+setup:()=>{const n=C.names.filter(s=>s.trim()).length;const E=C.evil||autoEvil(n);let tv='';try{tv=voices.length?`<div class="set"><span>Głos lektora</span><select id="vsel">${voices.map(v=>`<option ${v.name===C.voiceName?'selected':''}>${esc(v.name)}</option>`).join('')}</select></div>`:''}catch(e){}
+return`<h2 style="font-size:44px">GRACZE <span class="small">(${n}, w kolejności przy stole)</span></h2>
+<div class="stack">${C.names.map((x,i)=>`<div class="nm"><input data-i="${i}" value="${esc(x)}" maxlength="16" aria-label="Imię ${i+1}"><button data-a="del" data-v="${i}" aria-label="Usuń">×</button></div>`).join('')}
+${C.names.length<16?btn('add','+ DODAJ OSOBĘ','ghost'):''}</div>
+<div class="box">${seg('evil','Opętani',[[0,'AUTO ('+autoEvil(n)+')'],[1,'1'],[2,'2'],[3,'3']])}${tog('medium','Medium')}${tog('exo','Egzorcysta (od 5 osób)')}${seg('talk','Narada',[[60,'1 MIN'],[120,'2'],[180,'3'],[300,'5']])}${tog('reveal','Ujawniać karty zabranych')}${tog('machine','Maszyna Prawdy')}${tog('ghosts','Telefony i SMS-y od duchów')}${seg('scare','Straszenie',[[0,'BRAK'],[1,'KLIMAT'],[2,'HARDCORE']])}${tog('voice','Lektor')}${tv}${tog('music','Muzyka')}${tog('vibe','Wibracje')}</div>
+<div class="box"><div class="osd" style="font-size:24px">CZUJNIKI TELEFONU</div>${tog('motion','Ruch: butelka duchów, ekranem do stołu, drżenie ręki, potrząsanie')}${tog('mic','Mikrofon: cisza nocna i zdmuchiwanie świecy')}${tog('cam','Kamera: latarka i przednia kamera')}<p class="small">Telefon zapyta o zgodę na starcie. Nic nie jest nagrywane ani wysyłane. Czujniki działają po wgraniu gry na własną stronę (np. GitHub Pages); w podglądzie Claude przeglądarka je blokuje i gra używa przycisków zastępczych. Latarka działa na Androidzie w Chrome.</p></div>
+<p class="small">W grze: ${E} ${E===1?'opętany':'opętanych'}${C.medium?', medium':''}${C.exo&&n>=5?', egzorcysta':''}, reszta to goście. Gra potrzebuje od 4 do 16 osób.</p>
+<div id="err" class="bad"></div>${btn('start','▶ ZACZYNAMY','red')}${btn('menu','◀ MENU','ghost')}`},
+story:()=>`<div class="kicker">ODTWARZANIE TAŚMY</div><div class="box story" id="st"></div><div class="mid"></div>${btn('deal','ROZDAJ ROLE ▶','pri')}`,
+deal:()=>{const d=S.deal,i=d.i;if(d.step==='hand')return`<div class="mid"><div class="kicker">ROZDANIE RÓL ${i+1}/${S.players.length}</div><div class="sub">Podaj telefon:</div><div class="big">${esc(nm(i))}</div><p class="small" style="text-align:center">Nikt inny nie patrzy w ekran.</p>${btn('me',`JESTEM ${esc(nm(i))}`,'pri')}</div>`;
+ const r=ROLES[P(i).role];const mates=S.players.map((p,j)=>j).filter(j=>j!==i&&isEvil(j)&&isEvil(i));
+ return`<div class="kicker">${esc(nm(i))}, PRZYTRZYMAJ KARTĘ</div><div class="hold ${r.evil?'evil':''}" id="hold"><svg class="fp" viewBox="0 0 90 110" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 40q25-30 50 0M12 55q33-45 66 0M28 50q17-16 34 0v30M45 48v50M28 60v28M62 62v26M12 70v12M78 70v12"/></svg><div class="osd" style="font-size:24px;color:var(--dim)">PRZYTRZYMAJ, ABY ZOBACZYĆ</div>
+ <div class="face">${r.ic}<div class="rname">${r.n}</div><div style="font-size:15px">${r.d}</div>${mates.length?`<div class="bad osd" style="font-size:24px">WSPÓLNICY: ${esc(list(mates.map(nm)))}</div>`:''}</div></div>
+ ${btn('dealnext','ZAPAMIĘTANE, ZAKRYJ ▶','pri','',!d.seen)}`},
+dealdone:()=>`<div class="mid"><div class="kicker">WSZYSCY ZNAJĄ SWOJE ROLE</div><div class="big">ZGAŚCIE ŚWIATŁO</div><p style="text-align:center">Połóżcie telefon na środku stołu.</p>${btn('night','ZAPADA NOC ▶','red')}</div>`,
+nightintro:()=>`<div class="mid"><div class="kicker">● REC</div><div class="big">NOC ${S.night}</div><p style="text-align:center">Telefon będzie krążył dookoła stołu. Każdy po kolei, w ciszy. Kto nie trzyma telefonu, nie zagląda.</p>${btn('nstart','ZACZYNAMY ▶','red')}</div>`,
+night:()=>{const nt=S.nt;
+ if(nt.step==='end')return`<div class="mid"><div class="kicker">NOC ${S.night} DOBIEGA KOŃCA</div><div class="big">ŚWIT</div><p style="text-align:center">Połóżcie telefon na środku stołu. Ktoś niech go podniesie.</p>${btn('dawn','NADCHODZI ŚWIT ▶','pri')}</div>`;
+ const i=S.order[nt.k];
+ if(nt.step==='hand')return`<div class="mid"><div class="kicker">NOC ${S.night} · ${nt.k+1}/${S.order.length}</div><div class="sub">${nt.k?'Ekran zablokowany. Podaj telefon:':'Podaj telefon:'}</div><div class="big">${esc(nm(i))}</div>${btn('nme',`JESTEM ${esc(nm(i))}`,'pri')}</div>`;
+ if(nt.step==='act')return actScreen(i);
+ if(nt.step==='blow'){const ex=P(i).role==='egzorcysta';return`<div class="mid"><div class="kicker">${ex?'ŚWIECA OCHRONY':'KONIEC TURY'}</div><div class="candle" id="cdl">${CANDLE}</div><p style="text-align:center">${MIC.an?'Zdmuchnij świecę':'Przytrzymaj płomień palcem'}, aby zakończyć turę.${ex?' Dym ze świecy otuli osobę: '+esc(nm(nt.sel))+'.':''}</p><div class="meter"><i id="bm"></i></div>${MIC.an?'<p class="small" style="text-align:center">Możesz też przytrzymać płomień palcem.</p>':''}</div>`}
+ if(nt.step==='down')return`<div class="mid"><div class="kicker">ZAKRYJ ŚLADY</div><div style="width:130px;margin:0 auto;color:var(--dim)">${PHONE}</div><div class="big" style="font-size:46px">EKRANEM DO STOŁU</div><p style="text-align:center">Połóż telefon ekranem w dół.${motionOn()?' Gra sama to wyczuje.':''}</p>${btn('down',motionOn()?'Czujnik nie działa? ODŁOŻONE':'ODŁOŻONE ▶',motionOn()?'ghost':'pri')}</div>`;
+ if(nt.step==='result')return`<div class="mid"><div class="kicker">DOTYKASZ DUSZY</div><div class="big">${esc(nm(nt.sel))}</div><div class="stamp ${nt.res?'bad':'ok'}">${nt.res?'OPĘTANA':'CZYSTA'}</div>${btn('nnext','ZAPAMIĘTANE ▶','pri')}</div>`;
+ if(nt.step==='call')return`<div class="call"><div><div class="osd" style="font-size:22px;color:#9a9">połączenie przychodzące…</div><div class="av"><canvas id="avc" width="40" height="40"></canvas></div><div style="font:600 30px system-ui">Nieznany numer</div><div style="font:16px system-ui;color:#999">+48 000 000 013</div></div><div><button class="ans" data-a="answer" aria-label="Odbierz">✆</button><div style="font:15px system-ui;color:#aaa;margin-top:10px">${motionOn()?'Podnieś telefon, aby odebrać':'Odbierz i przyłóż do ucha'}</div></div></div>`;
+ if(nt.step==='callv'){const m=S.ev.msg;return`<div class="call ${S.ev.tell?'glitch':''}" id="callv"><div><div class="osd" style="font-size:22px;color:#9a9" id="ctime">00:00</div><div style="font:600 26px system-ui;margin-top:16px">Nieznany numer</div></div><div class="stack" style="text-align:left;width:100%;max-width:440px"><div class="small">Głos w słuchawce powiedział:</div><div class="sms" id="cm" style="opacity:0;transition:opacity 1s">${esc(m.fact)}</div><div class="small" style="margin-top:8px">Zadanie od ducha:</div><div class="sms" id="ct" style="opacity:0;transition:opacity 1s;border:1px solid var(--red)">${esc(S.ev.task)}</div><div class="small">Duch może być dobry albo zły. Nie wiesz, który dzwonił.</div></div><button class="ans end" data-a="hang" aria-label="Rozłącz">✆</button></div>`}
+ if(nt.step==='sms'){const m=S.nt.sm;return`<div class="mid"><div class="kicker">WIADOMOŚĆ Z ZAŚWIATÓW</div><div class="small">od: <b>Nieznany</b> · 03:13</div><div class="sms ${m.tell?'glitch':''}">${esc(m.fact)}</div>${m.creepy?`<div class="sms">${esc(m.creepy)}</div>`:''}<p class="small">Przeczytaj po cichu. Duch może kłamać.</p>${btn('nnext','USUŃ WIADOMOŚĆ ▶','pri')}</div>`}
+},
+morning:()=>`<div class="kicker">▶ PLAY · ŚWIT PO NOCY ${S.night}</div><div class="box tv"><h2>KOMUNIKAT NADZWYCZAJNY</h2>${S.rep.map(([t,c],k)=>`<p class="ln ${c||''}" style="animation-delay:${.6+k*1.8}s">${esc(t)}</p>`).join('')}</div><div class="mid"></div>${winner()?btn('fin','ZAKOŃCZENIE ▶','red'):btn('tointerro','DALEJ ▶','pri')}`,
+interro:()=>{const s=S.ir;if(s==='a')return`<div class="mid"><div class="kicker">PRZESŁUCHANIE ANONIMOWE</div><div class="big">ODWRÓĆCIE WZROK</div><p style="text-align:center">Połóżcie telefon na środku. Osoba, która w nocy rozmawiała z duchem, niech go weźmie. Reszta patrzy w podłogę.</p>${btn('ir','MAM TELEFON ▶','pri','b')}</div>`;
+ if(s==='b')return`<div class="mid"><div class="kicker">TYLKO DLA CIEBIE</div><p>Twoje zadanie brzmiało:</p><div class="sms">${esc(S.ev.task)}</div><p>Wykonane?</p>${btn('ir','TAK, WYKONANE','pri','y')}${btn('ir','NIE','ghost','n')}</div>`;
+ if(s==='y')return`<div class="mid"><div class="kicker">DOBRY DUCH DOTRZYMUJE SŁOWA</div><div class="sms">${esc(S.irFact)}</div><p class="small">To prawda. Zapamiętaj i odłóż telefon.</p>${btn('ir','ODKŁADAM ▶','pri','c')}</div>`;
+ if(s==='n')return`<div class="mid"><div class="kicker">DUCH JEST ZAWIEDZIONY</div><div class="big bad">…</div>${btn('ir','ODKŁADAM ▶','pri','c')}</div>`;
+ return`<div class="mid"><div class="big">MOŻECIE PATRZEĆ</div>${btn('talk','NARADA ▶','red')}</div>`},
+talk:()=>`<div class="kicker">NARADA · DZIEŃ ${S.night}</div><div class="timer" id="tm">--:--</div>${S.curse?`<div class="box red"><span class="osd bad" style="font-size:22px">KLĄTWA DNIA</span><br>${esc(S.curse)}</div>`:''}<div class="mid"><p class="small" style="text-align:center">Kto kłamie? Kto milczy za długo? Zaraz może przyjść wiadomość.</p></div>${C.machine&&!S.mcUsed?btn('machine','⚡ MASZYNA PRAWDY'):''}${btn('vote','GŁOSUJEMY ▶','red')}`,
+machine:()=>{const m=S.mc;if(m.step==='spin')return`<div class="mid"><div class="kicker">MASZYNA PRAWDY</div><div class="big">KTO TERAZ?</div><p style="text-align:center">Butelka duchów wybierze osobę do przesłuchania.</p></div>`;
+ if(m.step==='hold')return`<div class="kicker">MASZYNA WYBRAŁA</div><div class="big">${esc(nm(m.t))}</div><p style="text-align:center">Weź telefon, trzymaj go nieruchomo, przytrzymaj palec na skanerze i odpowiedz na głos: <b>czy jesteś opętany?</b></p>${C.cam?`<div class="cam"><video id="mv" playsinline muted autoplay></video><div class="ghostfig" id="gf">${SHADOW}</div><i class="scanl"></i></div>`:''}<canvas id="trem" width="300" height="60" style="width:100%;height:60px;border:1px solid var(--line)"></canvas><div class="small" id="trv">${motionOn()?'Drżenie ręki: —':'Drżenie ręki: brak czujnika'}</div><div class="hold" id="mh" style="height:150px"><svg class="fp" viewBox="0 0 90 110" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 40q25-30 50 0M12 55q33-45 66 0M28 50q17-16 34 0v30M45 48v50M28 60v28M62 62v26M12 70v12M78 70v12"/></svg><div class="osd" style="font-size:24px;color:var(--dim)">TRZYMAJ 4 SEKUNDY</div></div><div class="meter"><i id="mm"></i></div>`;
+ return`<div class="mid"><div class="kicker">WYNIK DLA: ${esc(nm(m.t))}</div><div class="stamp ${m.r?'bad':'ok'}">${m.r?'KŁAMSTWO':'PRAWDA'}</div>${m.tr!=null?`<p style="text-align:center" class="osd">DRŻENIE RĘKI: ${m.tr}%</p>`:''}<p class="small" style="text-align:center">Maszyna myli się mniej więcej raz na trzy razy.</p>${btn('backtalk','◀ WRACAMY DO NARADY','pri')}</div>`},
+vote:()=>{const v=S.vt;if(v.step==='count')return`<div class="mid"><div class="kicker">GŁOSOWANIE</div><p style="text-align:center">Na trzy-cztery każdy wskazuje palcem osobę, którą podejrzewa.</p><div class="timer" id="cd">3</div><div id="cdn"></div></div>`;
+ if(v.step==='pick')return`<div class="kicker">KTO DOSTAŁ NAJWIĘCEJ GŁOSÓW?</div>${grid(alive(),'vt','sel',v.sel,`<button class="pl wide ${v.sel===-2?'sel':''}" data-a="pick" data-o="vt" data-k="sel" data-v="-2">REMIS · NIKT NIE ODCHODZI</button>`)}<div class="mid"></div>${btn('vconfirm','ZATWIERDŹ ▶','red','',v.sel===-1)}`;
+ if(v.sel===-2)return`<div class="mid"><div class="big">NIKT NIE ODCHODZI</div><p style="text-align:center">Noc będzie dłuższa.</p>${btn('afterVote','ZAPADA NOC ▶','red')}</div>`;
+ const p=P(v.sel),r=ROLES[p.role];return`<div class="mid"><div class="kicker">ODCHODZI DO ZAŚWIATÓW</div><div class="big">${esc(p.name)}</div><div id="rv" style="opacity:0;transition:opacity .4s;text-align:center">${C.reveal?`<div class="${r.evil?'bad':'ok'}">${r.ic}</div><div class="stamp ${r.evil?'bad':'ok'}">${r.n}</div>`:'<p>Karta pozostaje tajemnicą.</p>'}</div>${btn('afterVote','DALEJ ▶','pri')}</div>`},
+end:()=>{const g=S.winner==='good';return`<div class="kicker">■ STOP · KONIEC TAŚMY</div><div class="big ${g?'ok':'bad'}">${g?'ŚWIATŁO WYGRYWA':'CIEMNOŚĆ WYGRYWA'}</div><p style="text-align:center">${g?'Wszyscy opętani zostali zdemaskowani.':'Opętanych jest już tylu, co was. Kanał 13 nadaje dalej.'} Liczba nocy: ${S.night}.</p><div class="box roles">${S.players.map(p=>`<div><span class="${p.alive?'':'dead'}">${esc(p.name)}</span><span class="osd ${ROLES[p.role].evil?'bad':''}" style="font-size:22px">${ROLES[p.role].n}</span></div>`).join('')}</div><div class="mid"></div>${btn('again','▶ JESZCZE RAZ, TE SAME OSOBY','pri')}${btn('menu','MENU','ghost')}`}
+};
+function actScreen(i){const nt=S.nt,r=P(i).role,al=alive();const head=`<div class="kicker">${esc(nm(i))} · ${ROLES[r].n}</div>`;
+ if(r==='opetany'){const good=al.filter(j=>!isEvil(j));const mates=al.filter(j=>j!==i&&isEvil(j));const votes=mates.filter(j=>S.acts.votes[j]!=null).map(j=>`${esc(nm(j))} wskazał(a): ${esc(nm(S.acts.votes[j]))}`);
+  return`${head}${mates.length?`<div class="small">Wspólnicy: ${esc(list(mates.map(nm)))}${votes.length?'<br>'+votes.join('<br>'):''}</div>`:''}<h2 style="font-size:32px">Kogo zabierze ciemność?</h2>${grid(good,'nt','sel',nt.sel)}<h2 style="font-size:28px">Podrzucić fałszywy ślad?</h2>${grid(good,'nt','sel2',nt.sel2,`<button class="pl wide ${nt.sel2===-1?'sel':''}" data-a="pick" data-o="nt" data-k="sel2" data-v="-1">BEZ ŚLADU</button>`)}<div class="box small">Rada: ${esc(rnd(TIPS))}</div>${btn('act','ZATWIERDŹ ▶','red','',nt.sel<0)}`}
+ if(r==='medium')return`${head}<h2 style="font-size:32px">Czyją duszę sprawdzasz?</h2>${grid(al.filter(j=>j!==i),'nt','sel',nt.sel)}<div class="mid"></div>${btn('act','DOTKNIJ DUSZY ▶','pri','',nt.sel<0)}`;
+ if(r==='egzorcysta')return`${head}<h2 style="font-size:32px">Nad kim zapalasz świecę?</h2>${grid(al.filter(j=>j!==S.lastProt),'nt','sel',nt.sel)}${S.lastProt>=0&&P(S.lastProt).alive?`<p class="small">${esc(nm(S.lastProt))} był(a) chroniony(a) ostatniej nocy.</p>`:''}<div class="mid"></div>${btn('act','ZAPAL ŚWIECĘ ▶','pri','',nt.sel<0)}`;
+ return`${head}<h2 style="font-size:32px">Kogo boisz się najbardziej?</h2><p class="small">Odpowiedzi wszystkich gości zostaną zliczone o świcie.</p>${grid(al.filter(j=>j!==i),'nt','sel',nt.sel)}<div class="mid"></div>${btn('act','ZATWIERDŹ ▶','pri','',nt.sel<0)}`}
+
+/* ---------- po wyrenderowaniu ---------- */
+function bindHold(el,on,off){const d=e=>{e.preventDefault();el.classList.add('on');on&&on()};const u=()=>{if(!el.classList.contains('on'))return;el.classList.remove('on');off&&off()};el.addEventListener('pointerdown',d);['pointerup','pointerleave','pointercancel'].forEach(t=>el.addEventListener(t,u));el.addEventListener('contextmenu',e=>e.preventDefault())}
+const AFTER={
+story(){const el=$('#st');const t=S.story;let k=0;say(t+' Kto tu kłamie?');every(()=>{k+=2;el.textContent=t.slice(0,k);if(k>=t.length){el.textContent=t;el.classList.add('done');clearT()}},45)},
+deal(){if(S.deal.step!=='card')return;const h=$('#hold');bindHold(h,()=>{S.deal.seen=true;$('[data-a=dealnext]').disabled=false;SFX.heart();vib(40);if(isEvil(S.deal.i))SFX.evil()},()=>{})},
+dealdone(){say('Wszyscy znają swoje role. Zgaście światło.')},
+nightintro(){SFX.stop();flicker([200,100,80,400,60,900,40]);say(`Noc ${S.night}. Telefon będzie krążył dookoła stołu. Każdy po kolei, w ciszy.`)},
+night(){const nt=S.nt;
+ if(nt.step==='act'&&C.scare&&!nt.scared&&Math.random()<.12*C.scare){nt.scared=true;later(()=>scare(null,true),2500+Math.random()*4000)}
+ if(nt.step==='blow'){const fl=$('#cdl'),bm=$('#bm');let b=0,hold=false,out=false;fl.addEventListener('pointerdown',e=>{e.preventDefault();hold=true});['pointerup','pointerleave','pointercancel'].forEach(t=>fl.addEventListener(t,()=>hold=false));
+  every(()=>{if(out)return;const lv=micLevel();if(lv>.12||hold)b+=hold?5:10;else b=Math.max(0,b-3);bm.style.width=Math.min(100,b)+'%';fl.style.setProperty('--f',Math.max(.2,1-b/120));
+   if(b>=100){out=true;fl.classList.add('out');noise(.7,{f:700,q:.5,vol:.25,attack:.05});vib(60);later(()=>A.blowDone(),900)}},60)}
+ if(nt.step==='down'&&motionOn()){let c=0;every(()=>{c=faceDown()?c+1:0;if(c>=4){tone(70,.25,{vol:.5});vib(60);A.down()}},100)}
+ if(nt.step==='result'){nt.res?SFX.evil():SFX.good();vib(nt.res?[100,60,100]:30)}
+ if(nt.step==='call'){SFX.ring();vib([400,200,400]);flicker([120,120,120,120]);every(()=>{SFX.ring();vib([400,200,400]);flicker([120,120,120,120])},2600);
+  if(motionOn()){let was=faceDown();every(()=>{if(faceDown())was=true;else if(was&&Math.abs(MOT.beta)<110)A.answer()},150)}const c=$('#avc');if(c){const x=c.getContext('2d');every(()=>{const im=x.createImageData(40,40);for(let p=0;p<im.data.length;p+=4){const v=Math.random()*255;im.data[p]=im.data[p+1]=im.data[p+2]=v;im.data[p+3]=255}x.putImageData(im,0,0)},90)}}
+ if(nt.step==='callv'){const m=S.ev.msg;let s=0;every(()=>{s++;const e=$('#ctime');if(e)e.textContent='00:'+String(s).padStart(2,'0')},1000);SFX.stat(.8);SFX.whisper(3);if(S.ev.tell)later(()=>SFX.laugh(),1400);
+  (async()=>{await say(m.fact,{ghost:true,vol:.5});const a=$('#cm');if(a)a.style.opacity=1;await say('Masz zadanie. '+S.ev.task,{ghost:true,vol:.5});const b=$('#ct');if(b)b.style.opacity=1})();later(()=>{['#cm','#ct'].forEach(q=>{const e=$(q);if(e)e.style.opacity=1})},C.voice?14000:600)}
+ if(nt.step==='sms'){SFX.sms();vib([80,80,80])}
+ if(nt.step==='end')SFX.rewind()},
+morning(){SFX.bars();const txt='Komunikat nadzwyczajny. '+S.rep.map(x=>x[0]).join(' ');later(()=>say(txt),900);if(S.rep.some(x=>x[1]==='r'))later(()=>{SFX.boom();flicker([70,90,70,200,60])},900)},
+interro(){if(S.ir==='a')say('Odwróćcie wzrok. Osoba, która w nocy rozmawiała z duchem, niech weźmie telefon.');if(S.ir==='n'&&C.scare)later(()=>scare('eyes'),300);if(S.ir==='e')say('Możecie patrzeć.')},
+talk(){if(!S.talkEnd){S.talkEnd=Date.now()+C.talk*1000;S.pubAt=Date.now()+C.talk*1000*(.35+Math.random()*.2);say(S.curse?'Narada. Pamiętajcie o klątwie dnia. '+S.curse:'Narada. Macie czas, by znaleźć kłamcę.');save()}
+ const tm=$('#tm');let last=-1,ended=false;
+ const up=()=>{const left=Math.max(0,Math.ceil((S.talkEnd-Date.now())/1000));if(left!==last){last=left;tm.textContent=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');tm.classList.toggle('low',left<=10);if(left<=10&&left>0)SFX.tick()}
+  if(left===0&&!ended){ended=true;SFX.boom();vib([300,100,300]);say('Czas minął. Głosujemy.')}
+  if(C.ghosts&&!S.pubDone&&Date.now()>=S.pubAt&&left>3){S.pubDone=true;pubSms()}};
+ up();every(up,250);if(C.scare)every(()=>{if(Math.random()<.18*C.scare)scare(motionOn()&&Math.random()<.4?'cling':null)},25000)},
+machine(){const m=S.mc;if(m.step==='spin'){SFX.rewind();spinPick('Kogo przesłucha Maszyna Prawdy?',t=>{if(S.phase!=='machine')return;m.t=t;m.step='hold';render();say(`${nm(t)}. Weź telefon, przyłóż palec i odpowiedz na głos: czy jesteś opętany?`)})}
+ if(m.step==='hold'){const h=$('#mh'),bar=$('#mm'),cv=$('#trem'),cx=cv.getContext('2d'),tv=$('#trv');let p=0,iv=null,tr=[],sum=0,cnt=0,shown=false;
+  if(C.cam)camOpen('user').then(s=>{const v=$('#mv');if(s&&v){v.srcObject=s;v.play().catch(()=>{})}else{const c=$('.cam');if(c)c.style.display='none'}});
+  every(()=>{const a=MOT.acc||0;tr.push(a);if(tr.length>61)tr.shift();cx.clearRect(0,0,300,60);cx.strokeStyle='#ff2b2b';cx.lineWidth=2;cx.beginPath();tr.forEach((v,k)=>{const y=30+(k%2?1:-1)*Math.min(28,v*14+Math.random()*1.5);k?cx.lineTo(k*5,y):cx.moveTo(0,y)});cx.stroke()},60);
+  bindHold(h,()=>{iv=setInterval(()=>{p+=2.5;bar.style.width=p+'%';sum+=MOT.acc||0;cnt++;if(motionOn())tv.textContent='Drżenie ręki: '+Math.min(99,Math.round(sum/cnt*60))+'%';if(p%25===0)SFX.heart();
+   if(p>=50&&!shown&&C.scare&&CAM.s){shown=true;const g=$('#gf');if(g)g.classList.add('on');SFX.whisper(2)}
+   if(p>=100){clearInterval(iv);const e=isEvil(m.t);m.r=Math.random()<.68?e:!e;m.tr=motionOn()?Math.min(99,Math.round(sum/cnt*60)):null;m.step='res';S.mcUsed=true;render()}},100);T.push(iv)},()=>{clearInterval(iv);p=0;sum=0;cnt=0;bar.style.width='0%'})}
+ if(m.step==='res'){SFX.roll();later(()=>{m.r?SFX.evil():SFX.good();vib(m.r?[200,80,200]:60);say(m.r?'Kłamstwo.':'Prawda.')},400)}},
+vote(){const v=S.vt;if(v.step==='count'){let n=3;say('Na trzy cztery, wskażcie palcem.');later(()=>{every(()=>{n--;const e=$('#cd');if(!e)return;if(n>0){e.textContent=n;SFX.heart()}else{e.textContent='TERAZ!';e.classList.add('low');SFX.boom();vib(200);clearT();later(()=>{const d=$('#cdn');if(d)d.innerHTML=btn('vnext','POLICZONE ▶','pri')},800)}},1000)},1600)}
+ if(v.step==='reveal'&&v.sel>=0){SFX.roll();later(()=>{const r=$('#rv');if(r)r.style.opacity=1;const e=isEvil(v.sel);if(C.reveal){e?SFX.evil():SFX.good();say(`${nm(v.sel)}. ${ROLES[P(v.sel).role].n}.`)}else SFX.boom()},2200)}},
+end(){S.winner==='good'?SFX.good():SFX.sting();say(S.winner==='good'?'Światło wygrywa.':'Ciemność wygrywa. Kanał trzynaście nadaje dalej.')},
+menu(){},setup(){const vs=$('#vsel');if(vs)vs.onchange=()=>{C.voiceName=vs.value;saveC();say('Dobry wieczór. Tu kanał trzynaście.')}}
+};
+function pubSms(){const good=Math.random()<.5;const m={fact:ghostFact(good,-1),tell:!good&&Math.random()<.4};S.pub=m;SFX.sms();vib([80,80,80]);const n=document.createElement('div');n.className='notif';n.innerHTML='<b>WIADOMOŚCI · teraz</b>Nieznany: 1 nowa wiadomość z zaświatów';document.body.appendChild(n);requestAnimationFrame(()=>n.classList.add('in'));say('Macie nową wiadomość. Niech ktoś przeczyta ją na głos.');
+ n.onclick=()=>{n.remove();const o=document.createElement('div');o.className='call';o.innerHTML=`<div class="kicker">WIADOMOŚĆ DLA WSZYSTKICH</div><div class="stack" style="width:100%;max-width:440px;text-align:left"><div class="small">od: Nieznany</div><div class="sms ${m.tell?'glitch':''}">${esc(m.fact)}</div><div class="sms">${esc(rnd(CREEPY))}</div><p class="small">Niech ktoś przeczyta na głos. Duch może kłamać.</p></div><div class="stack" style="width:100%;max-width:440px"><button class="btn" data-x="spin">KTO CZYTA? ZAKRĘĆ BUTELKĄ</button><button class="btn pri" data-x="ok">PRZECZYTANE</button></div>`;if(m.tell)SFX.laugh();document.body.appendChild(o);o.querySelector('[data-x=ok]').onclick=()=>{o.remove();SFX.click()};o.querySelector('[data-x=spin]').onclick=e=>{SFX.click();e.target.remove();spinPick('Kto przeczyta wiadomość na głos?',t=>say(nm(t)+', przeczytaj wiadomość na głos.'))}};
+ setTimeout(()=>{if(n.isConnected){if(S&&S.phase==='talk')n.click();else n.remove()}},9000)}
+
+/* ---------- akcje ---------- */
+const A={
+insert(){ac();SFX.click();const b=document.createElement('div');b.className='bars';b.innerHTML='<b></b>'.repeat(7);document.body.appendChild(b);SFX.bars();setTimeout(()=>{b.remove();SFX.stat(.6);go('menu')},1400)},
+menu(){hush();S=null;go('menu')},
+setup(){go('setup')},rules(){go('rules')},
+test(){say('Dobry wieczór. Tu kanał trzynaście. Ktoś z was nie jest sobą.');setTimeout(()=>say('Widzę cię.',{ghost:true}),4200)},
+resume(){S=store.get('k13_save',null);if(S)go(S.phase)},
+add(){C.names.push('');saveC();go('setup');const ins=app.querySelectorAll('.nm input');if(ins.length)ins[ins.length-1].focus()},
+del(v){C.names.splice(+v,1);saveC();go('setup')},
+cfg(v,b){const k=b.dataset.k;C[k]=(k==='talk'||k==='evil'||k==='scare')?+v:v==='1';saveC();if(k==='music')music(C.music?'box':'');go('setup')},
+start(){const n=C.names.map(s=>s.trim()).filter(Boolean);const e=$('#err');if(n.length<4){e.textContent='Potrzeba co najmniej 4 osób.';return}if(new Set(n.map(x=>x.toLowerCase())).size!==n.length){e.textContent='Imiona muszą się różnić.';return}C.names=n;saveC();if(C.motion)askMotion();askAV();startGame()},
+deal(){hush();go('deal')},
+me(){S.deal.step='card';S.deal.seen=false;render()},
+dealnext(){S.deal.i++;S.deal.step='hand';if(S.deal.i>=S.players.length)go('dealdone');else render()},
+night(){startNight()},
+nstart(){hush();if(C.motion)askMotion();if(C.mic&&!MIC.an)micOpen();go('night')},
+nme(){S.nt.step='act';render()},
+pick(v,b){S[b.dataset.o][b.dataset.k]=+v;render()},
+act(){const nt=S.nt,i=S.order[nt.k],r=P(i).role;
+ if(r==='opetany'){S.acts.votes[i]=nt.sel;if(nt.sel2>=0)S.acts.frame=nt.sel2}
+ else if(r==='medium')nt.res=isEvil(nt.sel);
+ else if(r==='egzorcysta')S.acts.prot=nt.sel;
+ else S.acts.fear[nt.sel]=(S.acts.fear[nt.sel]||0)+1;
+ nt.step='blow';render()},
+blowDone(){const nt=S.nt;if(nt.step!=='blow')return;if(P(S.order[nt.k]).role==='medium'){nt.step='result';render()}else nextAfterAct()},
+down(){if(S.nt.step==='down')downDone()},
+nnext(){nextAfterAct()},
+answer(){if(S.nt.step!=='call')return;const i=S.order[S.nt.k];S.ev.msg={fact:ghostFact(S.ev.good,i)};S.ev.tell=!S.ev.good&&Math.random()<.4;S.taskTo=i;S.nt.step='callv';render()},
+hang(){hush();SFX.stat(.3);nextAfterAct()},
+dawn(){resolveNight()},
+fin(){endGame()},
+tointerro(){hush();if(C.ghosts&&S.taskTo>=0&&P(S.taskTo).alive){S.ir='a';go('interro')}else go('talk')},
+ir(v){if(v==='y'){const t=rnd(alive().filter(j=>j!==S.taskTo));S.irFact=soulLine(t,isEvil(t))}S.ir=v==='c'?'e':v;render()},
+talk(){hush();go('talk')},
+machine(){hush();S.mc={step:'spin'};go('machine')},
+backtalk(){hush();go('talk')},
+vote(){hush();S.vt={step:'count',sel:-1};go('vote')},
+vnext(){S.vt.step='pick';render()},
+vconfirm(){const v=S.vt;if(v.sel>=0)P(v.sel).alive=false;v.step='reveal';render()},
+afterVote(){hush();if(winner())endGame();else startNight()},
+again(){startGame()}
+};
+app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;ac();if(b.dataset.a!=='insert')SFX.click();const f=A[b.dataset.a];if(f)f(b.dataset.v,b)});
+app.addEventListener('input',e=>{const t=e.target;if(t.matches('.nm input')){C.names[+t.dataset.i]=t.value;saveC()}});
+app.addEventListener('change',e=>{if(e.target.matches('.nm input'))go('setup')});
+
+/* ---------- render ---------- */
+const GAME=['story','deal','dealdone','nightintro','night','morning','interro','talk','machine','vote','end'];
+function save(){if(S&&S.phase&&S.phase!=='end')store.set('k13_save',S)}
+function go(ph){if(GAME.includes(ph)){S.phase=ph;UI=null}else UI=ph;render()}
+function render(){clearT();const ph=UI||S.phase;app.innerHTML=`<div class="screen">${SCR[ph]()}</div>`;window.scrollTo(0,0);
+ const nightish=['nightintro','night','dealdone'].includes(ph),tense=['talk','machine','vote'].includes(ph);
+ if(AC)music(nightish||tense?'drone':ph==='intro'?'':'box');
+ ambience(ph==='night'||ph==='talk');
+ if(!(['night','nightintro','morning','dealdone'].includes(ph)||(ph==='machine'&&S.mc&&S.mc.step==='hold')))camClose();
+ const rec=$('#rec');rec.textContent=nightish?'● REC':ph==='vote'?'◀◀ REW':ph==='end'?'■ STOP':ph==='machine'?'❚❚ PAUZA':'▶ PLAY';rec.classList.toggle('blink',nightish);
+ $('#ch').textContent=S&&!UI&&S.night?'NOC '+S.night:'KANAŁ 13';
+ (AFTER[ph]||(()=>{}))();save()}
+
+/* szum VHS i zegar */
+const nc=$('#noise'),nx=nc.getContext('2d');const im=nx.createImageData(160,100);
+setInterval(()=>{for(let p=0;p<im.data.length;p+=4){const v=Math.random()*255;im.data[p]=im.data[p+1]=im.data[p+2]=v;im.data[p+3]=255}nx.putImageData(im,0,0)},90);
+const t0=Date.now();const base=new Date(1997,9,31,3,13,0).getTime();
+setInterval(()=>{const d=new Date(base+(Date.now()-t0));const z=n=>String(n).padStart(2,'0');$('#clock').textContent=`${z(d.getDate())}.${z(d.getMonth()+1)}.${d.getFullYear()} ${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`},1000);
+render();
+}
+</script>
+</body>
+</html>
