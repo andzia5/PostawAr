@@ -1,0 +1,2549 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ViolinCoach v1 — Pięciolinia, gryf, stroik G-D-A-E, podkład, kolędy i Hallelujah</title>
+  <style>
+    :root {
+      --bg: #100d0b;
+      --card: #1a1512;
+      --card-2: #241d18;
+      --staff-bg: #f8f5ee;
+      --staff-ink: #1e2430;
+      --staff-muted: #6c7382;
+      --text: #f6f1eb;
+      --muted: #ab9b8c;
+      --gold: #e89b3c;
+      --gold-dark: #b86f1c;
+      --green: #2ecc71;
+      --green-dark: #1d9d52;
+      --red: #ff5e57;
+      --border: #3a2d24;
+      --str-g: #d48c5c;
+      --str-d: #7aa6d6;
+      --str-a: #68c28d;
+      --str-e: #e6c65a;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      padding: 14px 12px 36px;
+      background: radial-gradient(circle at top, #2c1e15 0%, var(--bg) 58%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+    }
+    .app { max-width: 490px; margin: 0 auto; }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
+    .brand { font-size: 1.2rem; font-weight: 800; letter-spacing: 0.2px; }
+    .brand span { color: var(--gold); }
+    .badge {
+      font-size: 0.71rem;
+      background: rgba(232, 155, 60, 0.15);
+      color: var(--gold);
+      border: 1px solid rgba(232, 155, 60, 0.36);
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      margin-bottom: 11px;
+    }
+    .toggle-group {
+      display: flex;
+      background: var(--card-2);
+      border-radius: 10px;
+      padding: 3px;
+      margin-bottom: 9px;
+      gap: 3px;
+    }
+    .toggle-btn {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 8px 6px;
+      border-radius: 8px;
+      font-size: 0.81rem;
+      font-weight: 600;
+      cursor: pointer;
+      line-height: 1.2;
+    }
+    .toggle-btn.active {
+      background: var(--gold);
+      color: #16100a;
+    }
+    .song-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 9px;
+    }
+    .song-select {
+      width: 100%;
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 10px;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+    .song-desc {
+      font-size: 0.74rem;
+      color: var(--muted);
+      line-height: 1.38;
+      padding: 0 2px;
+    }
+    .tip-box {
+      margin-top: 2px;
+      padding: 8px 10px;
+      background: #17120e;
+      border: 1px solid #35281f;
+      border-radius: 10px;
+      font-size: 0.74rem;
+      line-height: 1.42;
+      color: #d6c8ba;
+      display: none;
+    }
+    .tip-box.visible { display: block; }
+    .tip-box strong { color: var(--gold); }
+    .row-opts {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 7px 10px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 9px;
+    }
+    .row-opts label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
+    .row-opts select {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 3px 5px;
+      font-size: 0.78rem;
+    }
+    .btn-preview-top {
+      width: 100%;
+      border: 1px solid rgba(46, 204, 113, 0.45);
+      background: rgba(46, 204, 113, 0.14);
+      color: #82f2ad;
+      border-radius: 11px;
+      padding: 10px 12px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+    }
+    .btn-preview-top.playing {
+      background: rgba(255, 94, 87, 0.18);
+      border-color: rgba(255, 94, 87, 0.6);
+      color: #ff9c97;
+    }
+    .staff-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 0.76rem;
+      color: var(--muted);
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .staff-header strong { color: var(--text); font-size: 0.8rem; }
+    .staff-badges { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
+    .mini-badge {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.69rem;
+      color: var(--gold);
+      font-weight: 600;
+    }
+    .staff-shell {
+      display: flex;
+      background: var(--staff-bg);
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid #d9d1c0;
+      box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.08);
+    }
+    .staff-clef-fixed {
+      flex: 0 0 auto;
+      background: var(--staff-bg);
+      border-right: 1px dashed #c8bfad;
+      z-index: 2;
+    }
+    .staff-scroll {
+      flex: 1 1 auto;
+      overflow-x: auto;
+      overflow-y: hidden;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+      scrollbar-color: #c2b8a3 transparent;
+    }
+    .staff-note-hit { cursor: pointer; }
+    .main-stage {
+      display: grid;
+      grid-template-columns: 1fr 142px;
+      gap: 10px;
+      align-items: center;
+    }
+    .target-note {
+      font-size: 2.85rem;
+      font-weight: 800;
+      line-height: 1.02;
+      color: var(--gold);
+      margin: 2px 0 4px;
+    }
+    .target-sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 7px;
+      line-height: 1.3;
+    }
+    .string-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      margin-bottom: 7px;
+      border: 1px solid transparent;
+    }
+    .string-pill.G { background: rgba(212,140,92,0.16); color: #f0ab7d; border-color: rgba(212,140,92,0.45); }
+    .string-pill.D { background: rgba(122,166,214,0.16); color: #9bc3ef; border-color: rgba(122,166,214,0.45); }
+    .string-pill.A { background: rgba(104,194,141,0.16); color: #8be0ad; border-color: rgba(104,194,141,0.45); }
+    .string-pill.E { background: rgba(230,198,90,0.16); color: #f5db7d; border-color: rgba(230,198,90,0.45); }
+    .hint-box {
+      font-size: 0.79rem;
+      background: var(--card-2);
+      border-radius: 10px;
+      padding: 8px 9px;
+      color: #e8ded4;
+      line-height: 1.38;
+    }
+    .hint-alt {
+      margin-top: 4px;
+      font-size: 0.71rem;
+      color: var(--muted);
+    }
+    .hold-wrap {
+      margin-top: 9px;
+      height: 10px;
+      background: #0d0a08;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .hold-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--gold), var(--green));
+      transition: width 0.06s linear;
+    }
+    .fb-svg-wrap {
+      display: flex;
+      justify-content: center;
+      background: var(--card-2);
+      border-radius: 12px;
+      padding: 6px 4px;
+      border: 1px solid #30251e;
+    }
+    .tuner-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .tuner-mode-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--gold);
+      background: rgba(232,155,60,0.14);
+      border: 1px solid rgba(232,155,60,0.35);
+      border-radius: 999px;
+      padding: 2px 8px;
+      display: none;
+    }
+    .tuner-mode-label.visible { display: inline-block; }
+    .tuner-strings {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr) auto;
+      gap: 5px;
+      margin-bottom: 9px;
+    }
+    .str-btn {
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      border-radius: 9px;
+      padding: 6px 4px;
+      font-size: 0.77rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 1.15;
+    }
+    .str-btn small { font-size: 0.63rem; font-weight: 500; color: var(--muted); }
+    .str-btn.G.active { background: rgba(212,140,92,0.28); border-color: var(--str-g); color: #ffd4b8; }
+    .str-btn.D.active { background: rgba(122,166,214,0.28); border-color: var(--str-d); color: #cfe6ff; }
+    .str-btn.A.active { background: rgba(104,194,141,0.28); border-color: var(--str-a); color: #c7f7db; }
+    .str-btn.E.active { background: rgba(230,198,90,0.28); border-color: var(--str-e); color: #fff0b8; }
+    .str-btn-exit {
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      border-radius: 9px;
+      padding: 6px 9px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .str-btn-exit.active {
+      color: var(--text);
+      border-color: var(--gold);
+      background: rgba(232,155,60,0.12);
+    }
+    .tuner-readout {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 6px;
+      gap: 6px;
+    }
+    .heard-note { font-size: 1.25rem; font-weight: 700; }
+    .heard-status { font-size: 0.82rem; font-weight: 600; color: var(--muted); text-align: right; }
+    .heard-status.ok { color: var(--green); }
+    .heard-status.off { color: var(--red); }
+    .meter {
+      position: relative;
+      height: 14px;
+      border-radius: 999px;
+      background: #0d0a08;
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .meter-zone {
+      position: absolute;
+      left: 32.5%;
+      width: 35%;
+      top: 0;
+      bottom: 0;
+      background: rgba(46, 204, 113, 0.22);
+      border-left: 1px solid rgba(46, 204, 113, 0.5);
+      border-right: 1px solid rgba(46, 204, 113, 0.5);
+    }
+    .meter-center {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      margin-left: -1px;
+      background: rgba(255, 255, 255, 0.48);
+    }
+    .meter-needle {
+      position: absolute;
+      top: 1px;
+      bottom: 1px;
+      width: 10px;
+      margin-left: -5px;
+      border-radius: 999px;
+      background: var(--gold);
+      left: 50%;
+      opacity: 0;
+      transition: left 0.08s linear;
+    }
+    .meter-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.69rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    .btn {
+      width: 100%;
+      border: none;
+      border-radius: 12px;
+      padding: 13px 12px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-primary { background: var(--gold); color: #16100a; }
+    .btn-primary.listening { background: var(--red); color: #fff; }
+    .btn-secondary {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      font-size: 0.84rem;
+      padding: 10px 8px;
+    }
+    .btn-secondary.playing {
+      background: rgba(255, 94, 87, 0.2);
+      border-color: rgba(255, 94, 87, 0.55);
+      color: #ffaaa5;
+    }
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+    details.calib {
+      margin-top: 10px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    details.calib summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--text);
+      outline: none;
+    }
+    .calib-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 9px;
+    }
+    .calib-row input[type="range"] { flex: 1; accent-color: var(--gold); }
+    .msg {
+      margin-top: 9px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      line-height: 1.42;
+      padding: 0 2px;
+    }
+    .msg.error { color: var(--red); }
+    .msg.success { color: var(--green); }
+    .hit-flash { animation: pulseGreen 0.35s ease; }
+    @keyframes pulseGreen {
+      0% { box-shadow: 0 0 0 0 rgba(46, 204, 113, 0.7); }
+      100% { box-shadow: 0 0 0 14px rgba(46, 204, 113, 0); }
+    }
+    .legend-line {
+      font-size: 0.68rem;
+      color: var(--muted);
+      margin-top: 5px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 4px 10px;
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">Violin<span>Coach</span></div>
+    <div class="badge">v1 • gryf + stroik + 7 utworów</div>
+  </header>
+
+  <div class="card">
+    <div class="toggle-group">
+      <button id="btnEasy" class="toggle-btn active" onclick="setMode('easy')">Łatwa na skrzypce<br><span style="font-size:0.68rem;font-weight:500;opacity:.85;">(G/D-dur, puste struny)</span></button>
+      <button id="btnConcert" class="toggle-btn" onclick="setMode('concert')">Tonacja koncertowa<br><span style="font-size:0.68rem;font-weight:500;opacity:.85;">(duet z saksem)</span></button>
+    </div>
+    <div class="song-row">
+      <select id="selSong" class="song-select" onchange="selectSong(this.value)">
+        <option value="hallelujah" selected>1. Hallelujah — 6/8 (zwrotka + refren)</option>
+        <option value="cicha_noc">2. Cicha noc — kolęda 3/4 (pełna melodia)</option>
+        <option value="jingle_bells">3. Jingle Bells — refren, łatwa (5 dźwięków)</option>
+        <option value="we_wish">4. We Wish You a Merry Christmas — 3/4</option>
+        <option value="cw_full">5. Careless Whisper — solo (4 frazy)</option>
+        <option value="cw_easy">6. Careless Whisper — łatwiejsza (2 frazy)</option>
+        <option value="ode">7. Oda do radości — uproszczona (5 dźwięków)</option>
+      </select>
+      <div class="song-desc" id="songDesc"></div>
+      <div class="tip-box" id="tipBox"></div>
+    </div>
+    <div class="row-opts">
+      <label><input type="checkbox" id="chkShowFingers" checked onchange="renderAll()" /> Palce na nutach</label>
+      <label><input type="checkbox" id="chkShowBow" checked onchange="renderAll()" /> Smyczki (∏/∨)</label>
+      <label><input type="checkbox" id="chkOctave" /> Ignoruj oktawę</label>
+      <label><input type="checkbox" id="chkBacking" checked onchange="toggleBackingOption()" /> Podkład</label>
+      <label>BPM <select id="selBpm" onchange="onBpmChange()">
+        <option value="66">66</option>
+        <option value="72">72</option>
+        <option value="80">80</option>
+        <option value="92">92</option>
+        <option value="100">100</option>
+        <option value="112">112</option>
+        <option value="128">128</option>
+        <option value="136">136</option>
+        <option value="152" selected>152</option>
+        <option value="168">168</option>
+      </select></label>
+    </div>
+    <button id="btnPreviewTop" class="btn-preview-top" onclick="togglePreviewSong()">▶ Odsłuchaj całość z podkładem</button>
+  </div>
+
+  <!-- PIĘCIOLINIA -->
+  <div class="card" style="padding:11px 11px 10px;">
+    <div class="staff-header">
+      <strong>Pięciolinia (klucz wiolinowy)</strong>
+      <div class="staff-badges">
+        <span class="mini-badge" id="meterBadge">6/8</span>
+        <span class="mini-badge" id="keyBadge">G-dur (1♯)</span>
+        <span class="mini-badge" id="chordBadge">G</span>
+      </div>
+    </div>
+    <div class="staff-shell">
+      <div class="staff-clef-fixed">
+        <svg id="clefSvg" width="90" height="172" viewBox="0 0 90 172"></svg>
+      </div>
+      <div class="staff-scroll" id="staffScroll">
+        <svg id="staffSvg" height="172"></svg>
+      </div>
+    </div>
+    <div class="legend-line">
+      <span>Dotknij nuty, żeby zacząć od niej.</span>
+      <span><b style="color:var(--str-g);">G</b> • <b style="color:var(--str-d);">D</b> • <b style="color:var(--str-a);">A</b> • <b style="color:var(--str-e);">E</b> &nbsp;|&nbsp; <b>∏</b> w dół, <b>∨</b> w górę</span>
+    </div>
+  </div>
+
+  <!-- GŁÓWNA SCENA: DOCELOWA NUTA + GRYF SKRZYPIEC -->
+  <div class="card" id="stageCard">
+    <div class="main-stage">
+      <div>
+        <div style="font-size:0.71rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.55px;" id="stepLabel">Zwrotka 1 • Nuta 1 / 62</div>
+        <div class="target-note" id="targetNote">G3</div>
+        <div class="target-sub" id="targetSub">Akord: G • 196.0 Hz • Smyczek: ∨</div>
+        <div id="stringPill" class="string-pill G">Struna G • Palec 0 (otwarta)</div>
+        <div class="hint-box" id="hintBox">Otwarta struna G (nie przyciskaj żadnego palca).</div>
+        <div class="hint-alt" id="hintAlt"></div>
+        <div class="hold-wrap"><div class="hold-bar" id="holdBar"></div></div>
+        <div style="font-size:0.69rem;color:var(--muted);margin-top:4px;" id="holdHint">Utrzymaj czysty dźwięk, żeby przejść dalej</div>
+      </div>
+      <div class="fb-svg-wrap">
+        <svg id="fbSvg" width="134" height="226" viewBox="0 0 134 226"></svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- STROIK SKRZYPCOWY (G-D-A-E) -->
+  <div class="card">
+    <div class="tuner-header">
+      <span style="font-size:0.76rem;color:var(--muted);font-weight:600;">Stroik strun (dotknij, by usłyszeć i nastroić):</span>
+      <span class="tuner-mode-label" id="tunerModeLabel">Tryb strojenia: A4</span>
+    </div>
+    <div class="tuner-strings">
+      <button class="str-btn G" id="tbtn-G" onclick="toggleStringTuner('G')">G3<small>196 Hz</small></button>
+      <button class="str-btn D" id="tbtn-D" onclick="toggleStringTuner('D')">D4<small>294 Hz</small></button>
+      <button class="str-btn A" id="tbtn-A" onclick="toggleStringTuner('A')">A4<small>440 Hz</small></button>
+      <button class="str-btn E" id="tbtn-E" onclick="toggleStringTuner('E')">E5<small>659 Hz</small></button>
+      <button class="str-btn-exit" id="tbtn-off" onclick="exitStringTuner()">Utwór</button>
+    </div>
+
+    <div class="tuner-readout">
+      <div>
+        <span style="font-size:0.74rem;color:var(--muted);">Słyszę: </span>
+        <span class="heard-note" id="heardNote">—</span>
+        <span style="font-size:0.74rem;color:var(--muted);" id="heardHz"></span>
+      </div>
+      <div class="heard-status" id="heardStatus">Czekam na mikrofon…</div>
+    </div>
+    <div class="meter">
+      <div class="meter-zone" id="meterZone"></div>
+      <div class="meter-center"></div>
+      <div class="meter-needle" id="meterNeedle"></div>
+    </div>
+    <div class="meter-labels">
+      <span>-100c (za nisko)</span>
+      <span>0c (idealnie)</span>
+      <span>+100c (za wysoko)</span>
+    </div>
+  </div>
+
+  <!-- PRZYCISKI -->
+  <button id="btnStart" class="btn btn-primary" onclick="toggleMic()">Włącz mikrofon i zaczynamy</button>
+  <div class="btn-row">
+    <button id="btnPreviewBot" class="btn btn-secondary" onclick="togglePreviewSong()">▶ Odsłuchaj całość</button>
+    <button class="btn btn-secondary" onclick="playReferenceNote()">♪ Tylko ta nuta</button>
+  </div>
+  <div class="btn-row">
+    <button class="btn btn-secondary" onclick="restartSong()">↺ Od początku</button>
+    <button class="btn btn-secondary" onclick="skipNote()">⏭ Pomiń nutę</button>
+  </div>
+
+  <details class="calib">
+    <summary>Ustawienia mikrofonu i intonacji (opcjonalne)</summary>
+    <div class="calib-row">
+      <span>Tolerancja: <b id="tolVal">±35c</b></span>
+      <input type="range" id="rngTol" min="10" max="60" value="35" oninput="updateCalib()" />
+    </div>
+    <div class="calib-row">
+      <span>Czułość RMS: <b id="rmsVal">0.014</b></span>
+      <input type="range" id="rngRms" min="4" max="45" value="14" oninput="updateCalib()" />
+    </div>
+    <div class="calib-row">
+      <span>Czas utrzymania: <b id="holdVal">260ms</b></span>
+      <input type="range" id="rngHold" min="140" max="650" step="20" value="260" oninput="updateCalib()" />
+    </div>
+    <div style="font-size:0.72rem;margin-top:7px;line-height:1.38;">
+      Dla dokładniejszego ćwiczenia intonacji zmniejsz tolerancję do <b>±15–20c</b>. Przy grze z podkładem i mikrofonem użyj słuchawek (żeby mikrofon nie łapał podkładu zamiast skrzypiec).
+    </div>
+  </details>
+
+  <div class="msg" id="statusMsg">Wskazówka: najpierw nastrój struny przyciskami G3–D4–A4–E5, potem kliknij „Odsłuchaj całość z podkładem”.</div>
+</div>
+
+<script>
+const SHARP_NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const FLAT_NAMES  = ['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
+const DIATONIC_IDX = { 'C':0, 'D':1, 'E':2, 'F':3, 'G':4, 'A':5, 'B':6 };
+
+const OPEN_STRINGS = [
+  { name: 'G', midi: 55, label: 'G3', freq: 195.9977, color: '#d48c5c' },
+  { name: 'D', midi: 62, label: 'D4', freq: 293.6648, color: '#7aa6d6' },
+  { name: 'A', midi: 69, label: 'A4', freq: 440.0000, color: '#68c28d' },
+  { name: 'E', midi: 76, label: 'E5', freq: 659.2551, color: '#e6c65a' },
+];
+
+const STRING_COLORS = {
+  G: '#d48c5c',
+  D: '#7aa6d6',
+  A: '#68c28d',
+  E: '#e6c65a',
+};
+
+const NOTE_CLASS_SHIFT = ['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
+const CHORD_NAMES_SHARP = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const CHORD_NAMES_FLAT  = ['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
+
+// Akordy (dźwięki koncertowe MIDI: bas + miękki pad fortepianowy)
+const CHORD_MIDIS = {
+  'Dm7':    { bass: 38, pad: [50, 53, 57, 60, 64] },
+  'Gm7':    { bass: 43, pad: [55, 58, 62, 65] },
+  'Bbmaj7': { bass: 46, pad: [53, 57, 58, 62] },
+  'Am7':    { bass: 45, pad: [52, 55, 57, 60] },
+  'Em7':    { bass: 40, pad: [52, 55, 59, 62] },
+  'Cmaj7':  { bass: 48, pad: [52, 55, 59, 60] },
+  'Bm7':    { bass: 47, pad: [50, 54, 57, 59] },
+  'F':      { bass: 41, pad: [53, 57, 60] },
+  'G':      { bass: 43, pad: [55, 59, 62] },
+  'C':      { bass: 48, pad: [52, 55, 60] },
+  'D':      { bass: 38, pad: [54, 57, 62] },
+  'Em':     { bass: 40, pad: [52, 55, 59] },
+  'C7':     { bass: 48, pad: [52, 55, 58, 60] },
+  'D7':     { bass: 38, pad: [54, 57, 60, 62] },
+  'A7':     { bass: 45, pad: [52, 55, 57, 61] },
+  'E7':     { bass: 40, pad: [52, 56, 59, 62] },
+  'B7':     { bass: 47, pad: [51, 54, 57, 59] },
+  'Bb':     { bass: 46, pad: [53, 58, 62] },
+  'G7':     { bass: 43, pad: [55, 59, 62, 65] },
+  'Ab':     { bass: 44, pad: [56, 60, 63] },
+  'Fm':     { bass: 41, pad: [53, 56, 60] },
+  'Db':     { bass: 37, pad: [53, 56, 61] },
+  'Eb':     { bass: 39, pad: [51, 55, 58] },
+};
+
+// Mapowanie przesunięć akordów między tonacjami
+function transposeChord(chordName, semitones, useFlats) {
+  if (!semitones) return chordName;
+  const m = chordName.match(/^([A-G][#b]?)(.*)$/);
+  if (!m) return chordName;
+  const rootMap = { C:0,'C#':1,Db:1,D:2,'D#':3,Eb:3,E:4,F:5,'F#':6,Gb:6,G:7,'G#':8,Ab:8,A:9,'A#':10,Bb:10,B:11 };
+  const idx = ((rootMap[m[1]] + semitones) % 12 + 12) % 12;
+  const names = useFlats ? CHORD_NAMES_FLAT : CHORD_NAMES_SHARP;
+  const candidate = names[idx] + m[2];
+  return CHORD_MIDIS[candidate] ? candidate : chordName;
+}
+
+// Pełna mapa palcowania w 1. pozycji (skrzypce, MIDI 55..83 = G3..B5)
+const VIOLIN_POSITIONS = {
+  // Struna G (55..61)
+  55: { str: 'G', finger: '0', offset: 0, posLabel: 'otwarta', shortHint: 'Otwarta struna G (nie przyciskaj żadnego palca).' },
+  56: { str: 'G', finger: '1', offset: 1, posLabel: 'niski 1', shortHint: 'Struna G • Palec 1 niski (tuż przy siodełku).' },
+  57: { str: 'G', finger: '1', offset: 2, posLabel: '1 (pasek)', shortHint: 'Struna G • Palec 1 na pierwszym pasku.' },
+  58: { str: 'G', finger: '2', offset: 3, posLabel: 'niski 2', shortHint: 'Struna G • Palec 2 niski (przytulony do 1).' },
+  59: { str: 'G', finger: '2', offset: 4, posLabel: 'wysoki 2', shortHint: 'Struna G • Palec 2 wysoki (odstęp od 1, na 2. pasku).' },
+  60: { str: 'G', finger: '3', offset: 5, posLabel: '3 (pasek)', shortHint: 'Struna G • Palec 3 na trzecim pasku.' },
+  61: { str: 'G', finger: '4', offset: 6, posLabel: 'niski 4', shortHint: 'Struna G • Palec 4 niski (lub 3. palec przesunięty wyżej).' , alt: 'Alternatywa: C♯4 = wysoki 3. palec na strunie G.' },
+  // Struna D (62..68)
+  62: { str: 'D', finger: '0', offset: 0, posLabel: 'otwarta', shortHint: 'Otwarta struna D (nie przyciskaj żadnego palca).', alt: 'Alternatywa: 4. palec (mały) na strunie G.' },
+  63: { str: 'D', finger: '1', offset: 1, posLabel: 'niski 1', shortHint: 'Struna D • Palec 1 niski (tuż przy siodełku).' },
+  64: { str: 'D', finger: '1', offset: 2, posLabel: '1 (pasek)', shortHint: 'Struna D • Palec 1 na pierwszym pasku.' },
+  65: { str: 'D', finger: '2', offset: 3, posLabel: 'niski 2', shortHint: 'Struna D • Palec 2 niski (przytulony do 1).' },
+  66: { str: 'D', finger: '2', offset: 4, posLabel: 'wysoki 2', shortHint: 'Struna D • Palec 2 wysoki (odstęp od 1, na 2. pasku).' },
+  67: { str: 'D', finger: '3', offset: 5, posLabel: '3 (pasek)', shortHint: 'Struna D • Palec 3 na trzecim pasku.' },
+  68: { str: 'D', finger: '4', offset: 6, posLabel: 'niski 4', shortHint: 'Struna D • Palec 4 niski (przy 3. pasku).', alt: 'Alternatywa: G♯4 = wysoki 3. palec na strunie D.' },
+  // Struna A (69..75)
+  69: { str: 'A', finger: '0', offset: 0, posLabel: 'otwarta', shortHint: 'Otwarta struna A (nie przyciskaj żadnego palca).', alt: 'Alternatywa: 4. palec (mały) na strunie D.' },
+  70: { str: 'A', finger: '1', offset: 1, posLabel: 'niski 1', shortHint: 'Struna A • Palec 1 niski (tuż przy siodełku).' },
+  71: { str: 'A', finger: '1', offset: 2, posLabel: '1 (pasek)', shortHint: 'Struna A • Palec 1 na pierwszym pasku.' },
+  72: { str: 'A', finger: '2', offset: 3, posLabel: 'niski 2', shortHint: 'Struna A • Palec 2 niski (przytulony do 1).' },
+  73: { str: 'A', finger: '2', offset: 4, posLabel: 'wysoki 2', shortHint: 'Struna A • Palec 2 wysoki (odstęp od 1, na 2. pasku).' },
+  74: { str: 'A', finger: '3', offset: 5, posLabel: '3 (pasek)', shortHint: 'Struna A • Palec 3 na trzecim pasku.' },
+  75: { str: 'A', finger: '4', offset: 6, posLabel: 'niski 4', shortHint: 'Struna A • Palec 4 niski (przy 3. pasku).', alt: 'Alternatywa: D♯5 = wysoki 3. palec na strunie A.' },
+  // Struna E (76..83)
+  76: { str: 'E', finger: '0', offset: 0, posLabel: 'otwarta', shortHint: 'Otwarta struna E (nie przyciskaj żadnego palca).', alt: 'Alternatywa: 4. palec (mały) na strunie A.' },
+  77: { str: 'E', finger: '1', offset: 1, posLabel: 'niski 1', shortHint: 'Struna E • Palec 1 niski (tuż przy siodełku).' },
+  78: { str: 'E', finger: '1', offset: 2, posLabel: '1 (pasek)', shortHint: 'Struna E • Palec 1 na pierwszym pasku.' },
+  79: { str: 'E', finger: '2', offset: 3, posLabel: 'niski 2', shortHint: 'Struna E • Palec 2 niski (przytulony do 1).' },
+  80: { str: 'E', finger: '2', offset: 4, posLabel: 'wysoki 2', shortHint: 'Struna E • Palec 2 wysoki (odstęp od 1, na 2. pasku).' },
+  81: { str: 'E', finger: '3', offset: 5, posLabel: '3 (pasek)', shortHint: 'Struna E • Palec 3 na trzecim pasku.' },
+  82: { str: 'E', finger: '4', offset: 6, posLabel: 'niski 4', shortHint: 'Struna E • Palec 4 niski (przy 3. pasku).', alt: 'Alternatywa: A♯5 = wysoki 3. palec na strunie E.' },
+  83: { str: 'E', finger: '4', offset: 7, posLabel: '4 (pasek)', shortHint: 'Struna E • Palec 4 na czwartym pasku.' },
+};
+
+// Biblioteka 7 utworów — bazowe wysokości koncertowe identyczne z SaxCoach v4
+const SONGS = {
+  hallelujah: {
+    title: 'Hallelujah — 6/8',
+    desc: 'Zwrotka 1 + refren „Hallelujah” w płynnym metrum 6/8 z balladowym arpeggio w podkładzie. W łatwej wersji G-dur wykorzystujesz puste struny G, D i A!',
+    tip: {
+      easy: 'W <strong>G-dur (1♯: F♯)</strong> licz w myślach <strong>1-2-3, 4-5-6</strong> (152 ósemki/min). Używaj długiego, spokojnego smyczka na nutach trwających 3–6 ósemek. Na strunie D dźwięk F♯4 to wysoki 2. palec.',
+      concert: 'W oryginalnym <strong>A♭-dur (4♭: B♭, E♭, A♭, D♭)</strong> tonacja pasuje idealnie do duetu z saksofonem z pliku SaxCoach v4. Trzymaj palec 1 blisko siodełka (niski 1 na G, D, A) oraz niski 4 dla D♭4 i A♭4.'
+    },
+    beatsPerBar: 6,
+    beatUnit: 8,
+    pickupBeats: 1,
+    defaultBpm: 152,
+    shift:    { easy: -1, concert: 0 },
+    keyLabel: { easy: 'G-dur (1♯)', concert: 'A♭-dur (4♭)' },
+    keySig:   { easy: 'G', concert: 'Ab' },
+    useFlats: { easy: false, concert: true },
+    notes: [
+      { concert: 60, dur: 1, chord: 'Ab', phrase: 'Zwrotka 1', isPickup: true },
+      { concert: 63, dur: 2, chord: 'Ab', phrase: 'Zwrotka 1', barStart: true },
+      { concert: 63, dur: 1, chord: 'Ab', phrase: 'Zwrotka 1' },
+      { concert: 63, dur: 2, chord: 'Ab', phrase: 'Zwrotka 1' },
+      { concert: 63, dur: 1, chord: 'Ab', phrase: 'Zwrotka 1' },
+      { concert: 65, dur: 1, chord: 'Fm', phrase: 'Zwrotka 1', barStart: true },
+      { concert: 65, dur: 1, chord: 'Fm', phrase: 'Zwrotka 1' },
+      { concert: 65, dur: 3, chord: 'Fm', phrase: 'Zwrotka 1' },
+      { concert: 60, dur: 1, chord: 'Fm', phrase: 'Zwrotka 1' },
+      { concert: 63, dur: 2, chord: 'Ab', phrase: 'Zwrotka 1', barStart: true },
+      { concert: 63, dur: 1, chord: 'Ab', phrase: 'Zwrotka 1' },
+      { concert: 63, dur: 1, chord: 'Ab', phrase: 'Zwrotka 1' },
+      { concert: 63, dur: 1, chord: 'Ab', phrase: 'Zwrotka 1' },
+      { concert: 63, dur: 1, chord: 'Ab', phrase: 'Zwrotka 1' },
+      { concert: 65, dur: 2, chord: 'Fm', phrase: 'Zwrotka 1', barStart: true },
+      { concert: 65, dur: 1, chord: 'Fm', phrase: 'Zwrotka 1' },
+      { concert: 65, dur: 2, chord: 'Fm', phrase: 'Zwrotka 1' },
+      { concert: 63, dur: 1, chord: 'Fm', phrase: 'Zwrotka 1' },
+      { concert: 65, dur: 2, chord: 'Db', phrase: 'Fraza 2', barStart: true },
+      { concert: 65, dur: 1, chord: 'Db', phrase: 'Fraza 2' },
+      { concert: 65, dur: 2, chord: 'Db', phrase: 'Fraza 2' },
+      { concert: 65, dur: 1, chord: 'Db', phrase: 'Fraza 2' },
+      { concert: 63, dur: 2, chord: 'Eb', phrase: 'Fraza 2', barStart: true },
+      { concert: 63, dur: 3, chord: 'Eb', phrase: 'Fraza 2' },
+      { concert: 61, dur: 1, chord: 'Eb', phrase: 'Fraza 2' },
+      { concert: 63, dur: 6, chord: 'Ab', phrase: 'Fraza 2', barStart: true },
+      { rest: true,  dur: 5, chord: 'Eb', phrase: 'Oddech', barStart: true },
+      { concert: 60, dur: 1, chord: 'Eb', phrase: 'Fraza 3' },
+      { concert: 63, dur: 2, chord: 'Ab', phrase: 'Fraza 3', barStart: true },
+      { concert: 63, dur: 1, chord: 'Ab', phrase: 'Fraza 3' },
+      { concert: 63, dur: 2, chord: 'Ab', phrase: 'Fraza 3' },
+      { concert: 63, dur: 1, chord: 'Ab', phrase: 'Fraza 3' },
+      { concert: 65, dur: 2, chord: 'Db', phrase: 'Fraza 3', barStart: true },
+      { concert: 65, dur: 1, chord: 'Db', phrase: 'Fraza 3' },
+      { concert: 67, dur: 2, chord: 'Eb', phrase: 'Fraza 3' },
+      { concert: 67, dur: 1, chord: 'Eb', phrase: 'Fraza 3' },
+      { concert: 68, dur: 1, chord: 'Fm', phrase: 'Fraza 3', barStart: true },
+      { concert: 68, dur: 1, chord: 'Fm', phrase: 'Fraza 3' },
+      { concert: 68, dur: 4, chord: 'Fm', phrase: 'Fraza 3' },
+      { concert: 68, dur: 1, chord: 'Db', phrase: 'Fraza 3', barStart: true },
+      { concert: 68, dur: 1, chord: 'Db', phrase: 'Fraza 3' },
+      { concert: 68, dur: 1, chord: 'Db', phrase: 'Fraza 3' },
+      { concert: 70, dur: 2, chord: 'Db', phrase: 'Fraza 3' },
+      { concert: 68, dur: 1, chord: 'Db', phrase: 'Fraza 3' },
+      { concert: 70, dur: 2, chord: 'Eb', phrase: 'Fraza 3', barStart: true },
+      { concert: 70, dur: 1, chord: 'Eb', phrase: 'Fraza 3' },
+      { concert: 70, dur: 2, chord: 'Eb', phrase: 'Fraza 3' },
+      { concert: 72, dur: 1, chord: 'Eb', phrase: 'Fraza 3' },
+      { concert: 72, dur: 3, chord: 'C7', phrase: 'Fraza 3', barStart: true },
+      { concert: 70, dur: 1, chord: 'C7', phrase: 'Fraza 3' },
+      { concert: 70, dur: 2, chord: 'C7', phrase: 'Fraza 3' },
+      { concert: 68, dur: 6, chord: 'Fm', phrase: 'Fraza 3', barStart: true },
+      { rest: true,  dur: 3, chord: 'Fm', phrase: 'Oddech', barStart: true },
+      { concert: 60, dur: 2, chord: 'Fm', phrase: 'Refren' },
+      { concert: 63, dur: 1, chord: 'Fm', phrase: 'Refren' },
+      { concert: 65, dur: 6, chord: 'Db', phrase: 'Refren', barStart: true },
+      { concert: 65, dur: 3, chord: 'Db', phrase: 'Refren', barStart: true },
+      { concert: 63, dur: 1, chord: 'Db', phrase: 'Refren' },
+      { concert: 60, dur: 2, chord: 'Db', phrase: 'Refren' },
+      { concert: 60, dur: 6, chord: 'Fm', phrase: 'Refren', barStart: true },
+      { rest: true,  dur: 3, chord: 'Fm', phrase: 'Oddech', barStart: true },
+      { concert: 60, dur: 2, chord: 'Fm', phrase: 'Refren' },
+      { concert: 63, dur: 1, chord: 'Fm', phrase: 'Refren' },
+      { concert: 65, dur: 6, chord: 'Db', phrase: 'Refren', barStart: true },
+      { concert: 65, dur: 3, chord: 'Db', phrase: 'Refren', barStart: true },
+      { concert: 63, dur: 1, chord: 'Db', phrase: 'Refren' },
+      { concert: 60, dur: 2, chord: 'Db', phrase: 'Refren' },
+      { concert: 61, dur: 1, chord: 'Ab', phrase: 'Refren', barStart: true },
+      { concert: 60, dur: 1, chord: 'Ab', phrase: 'Refren' },
+      { concert: 58, dur: 4, chord: 'Eb', phrase: 'Refren' },
+      { concert: 56, dur: 1, chord: 'Ab', phrase: 'Refren', barStart: true },
+      { concert: 56, dur: 5, chord: 'Ab', phrase: 'Refren' },
+    ]
+  },
+  cicha_noc: {
+    title: 'Cicha noc (Silent Night)',
+    desc: 'Tradycyjna kolęda w metrum 3/4 z ciepłym podkładem walcowym. W wersji łatwej G-dur (G3–C5) kończy się na otwartej strunie G; w koncertowej F-dur jest podniesiona o oktawę (F4–B♭5), żeby mieściła się na skali skrzypiec.',
+    tip: {
+      easy: 'W <strong>G-dur (1♯)</strong> prowadź smyczek szeroko i śpiewnie (legato). Zwróć uwagę na czyste przejście między struną D (G4 = 3) a otwartą A4 (0).',
+      concert: 'Oryginalne <strong>F-dur (1♭: B♭)</strong> — oktawę wyżej niż najniższe F3 saksofonu, żeby wszystkie nuty leżały wygodnie na strunach D, A i E (wspólny duet z saksofonem!).'
+    },
+    beatsPerBar: 3,
+    beatUnit: 4,
+    pickupBeats: 0,
+    defaultBpm: 92,
+    shift:    { easy: 2, concert: 12 },
+    keyLabel: { easy: 'G-dur (1♯)', concert: 'F-dur (1♭, +okt.)' },
+    keySig:   { easy: 'G', concert: 'F' },
+    useFlats: { easy: false, concert: true },
+    notes: [
+      { concert: 60, dur: 1.5, chord: 'F',  phrase: 'Cicha noc', barStart: true },
+      { concert: 62, dur: 0.5, chord: 'F',  phrase: 'Cicha noc' },
+      { concert: 60, dur: 1.0, chord: 'F',  phrase: 'Cicha noc' },
+      { concert: 57, dur: 3.0, chord: 'F',  phrase: 'Cicha noc', barStart: true },
+      { concert: 60, dur: 1.5, chord: 'F',  phrase: 'Pokój niesie', barStart: true },
+      { concert: 62, dur: 0.5, chord: 'F',  phrase: 'Pokój niesie' },
+      { concert: 60, dur: 1.0, chord: 'F',  phrase: 'Pokój niesie' },
+      { concert: 57, dur: 3.0, chord: 'F',  phrase: 'Pokój niesie', barStart: true },
+      { concert: 67, dur: 2.0, chord: 'C7', phrase: 'A u żłóbka', barStart: true },
+      { concert: 67, dur: 1.0, chord: 'C7', phrase: 'A u żłóbka' },
+      { concert: 64, dur: 3.0, chord: 'C7', phrase: 'A u żłóbka', barStart: true },
+      { concert: 65, dur: 2.0, chord: 'F',  phrase: 'Czuwa sama', barStart: true },
+      { concert: 65, dur: 1.0, chord: 'F',  phrase: 'Czuwa sama' },
+      { concert: 60, dur: 3.0, chord: 'F',  phrase: 'Czuwa sama', barStart: true },
+      { concert: 62, dur: 2.0, chord: 'Bb', phrase: 'Nad dzieciątka snem', barStart: true },
+      { concert: 62, dur: 1.0, chord: 'Bb', phrase: 'Nad dzieciątka snem' },
+      { concert: 65, dur: 1.5, chord: 'Bb', phrase: 'Nad dzieciątka snem', barStart: true },
+      { concert: 64, dur: 0.5, chord: 'Bb', phrase: 'Nad dzieciątka snem' },
+      { concert: 62, dur: 1.0, chord: 'Bb', phrase: 'Nad dzieciątka snem' },
+      { concert: 60, dur: 1.5, chord: 'F',  phrase: 'Nad dzieciątka snem', barStart: true },
+      { concert: 62, dur: 0.5, chord: 'F',  phrase: 'Nad dzieciątka snem' },
+      { concert: 60, dur: 1.0, chord: 'F',  phrase: 'Nad dzieciątka snem' },
+      { concert: 57, dur: 3.0, chord: 'F',  phrase: 'Nad dzieciątka snem', barStart: true },
+      { concert: 62, dur: 2.0, chord: 'Bb', phrase: 'Nad dzieciątka snem (2)', barStart: true },
+      { concert: 62, dur: 1.0, chord: 'Bb', phrase: 'Nad dzieciątka snem (2)' },
+      { concert: 65, dur: 1.5, chord: 'Bb', phrase: 'Nad dzieciątka snem (2)', barStart: true },
+      { concert: 64, dur: 0.5, chord: 'Bb', phrase: 'Nad dzieciątka snem (2)' },
+      { concert: 62, dur: 1.0, chord: 'Bb', phrase: 'Nad dzieciątka snem (2)' },
+      { concert: 60, dur: 1.5, chord: 'F',  phrase: 'Nad dzieciątka snem (2)', barStart: true },
+      { concert: 62, dur: 0.5, chord: 'F',  phrase: 'Nad dzieciątka snem (2)' },
+      { concert: 60, dur: 1.0, chord: 'F',  phrase: 'Nad dzieciątka snem (2)' },
+      { concert: 57, dur: 3.0, chord: 'F',  phrase: 'Nad dzieciątka snem (2)', barStart: true },
+      { concert: 67, dur: 2.0, chord: 'C7', phrase: 'Finał', barStart: true },
+      { concert: 67, dur: 1.0, chord: 'C7', phrase: 'Finał' },
+      { concert: 70, dur: 1.5, chord: 'C7', phrase: 'Finał', barStart: true },
+      { concert: 67, dur: 0.5, chord: 'C7', phrase: 'Finał' },
+      { concert: 64, dur: 1.0, chord: 'C7', phrase: 'Finał' },
+      { concert: 65, dur: 3.0, chord: 'F',  phrase: 'Finał', barStart: true },
+      { concert: 69, dur: 3.0, chord: 'F',  phrase: 'Finał', barStart: true },
+      { concert: 65, dur: 1.0, chord: 'F',  phrase: 'Zakończenie', barStart: true },
+      { concert: 60, dur: 1.0, chord: 'F',  phrase: 'Zakończenie' },
+      { concert: 57, dur: 1.0, chord: 'F',  phrase: 'Zakończenie' },
+      { concert: 60, dur: 1.5, chord: 'C7', phrase: 'Zakończenie', barStart: true },
+      { concert: 58, dur: 0.5, chord: 'C7', phrase: 'Zakończenie' },
+      { concert: 55, dur: 1.0, chord: 'C7', phrase: 'Zakończenie' },
+      { concert: 53, dur: 3.0, chord: 'F',  phrase: 'Zakończenie', barStart: true },
+    ]
+  },
+  jingle_bells: {
+    title: 'Jingle Bells — refren',
+    desc: 'Wesoły klasyk w 4/4 (tylko 5 dźwięków!). W łatwej wersji D-dur całość leży idealnie na strunie D + otwarta A4 — klasyczny pierwszy utwór na skrzypce.',
+    tip: {
+      easy: 'W <strong>D-dur (2♯)</strong> grasz tylko na strunie D (0–1–wys.2–3) oraz otwartej strunie A! Używaj krótkich, sprężystych ruchów środkiem smyczka.',
+      concert: 'W koncertowym <strong>F-dur (1♭, +okt.)</strong> całość leży na strunach D (F4–G4) i A (A4–B♭4–C5) — świetnie brzmi w duecie z saksofonem.'
+    },
+    beatsPerBar: 4,
+    beatUnit: 4,
+    pickupBeats: 0,
+    defaultBpm: 136,
+    shift:    { easy: 9, concert: 12 },
+    keyLabel: { easy: 'D-dur (2♯)', concert: 'F-dur (1♭, +okt.)' },
+    keySig:   { easy: 'D', concert: 'F' },
+    useFlats: { easy: false, concert: true },
+    notes: [
+      { concert: 57, dur: 1.0, chord: 'F',  phrase: 'Refren A', barStart: true },
+      { concert: 57, dur: 1.0, chord: 'F',  phrase: 'Refren A' },
+      { concert: 57, dur: 2.0, chord: 'F',  phrase: 'Refren A' },
+      { concert: 57, dur: 1.0, chord: 'F',  phrase: 'Refren A', barStart: true },
+      { concert: 57, dur: 1.0, chord: 'F',  phrase: 'Refren A' },
+      { concert: 57, dur: 2.0, chord: 'F',  phrase: 'Refren A' },
+      { concert: 57, dur: 1.0, chord: 'F',  phrase: 'Refren A', barStart: true },
+      { concert: 60, dur: 1.0, chord: 'F',  phrase: 'Refren A' },
+      { concert: 53, dur: 1.5, chord: 'F',  phrase: 'Refren A' },
+      { concert: 55, dur: 0.5, chord: 'F',  phrase: 'Refren A' },
+      { concert: 57, dur: 4.0, chord: 'F',  phrase: 'Refren A', barStart: true },
+      { concert: 58, dur: 1.0, chord: 'Bb', phrase: 'Refren A', barStart: true },
+      { concert: 58, dur: 1.0, chord: 'Bb', phrase: 'Refren A' },
+      { concert: 58, dur: 1.5, chord: 'Bb', phrase: 'Refren A' },
+      { concert: 58, dur: 0.5, chord: 'Bb', phrase: 'Refren A' },
+      { concert: 58, dur: 1.0, chord: 'F',  phrase: 'Refren A', barStart: true },
+      { concert: 57, dur: 1.0, chord: 'F',  phrase: 'Refren A' },
+      { concert: 57, dur: 1.0, chord: 'F',  phrase: 'Refren A' },
+      { concert: 57, dur: 0.5, chord: 'F',  phrase: 'Refren A' },
+      { concert: 57, dur: 0.5, chord: 'F',  phrase: 'Refren A' },
+      { concert: 57, dur: 1.0, chord: 'G7', phrase: 'Refren A', barStart: true },
+      { concert: 55, dur: 1.0, chord: 'G7', phrase: 'Refren A' },
+      { concert: 55, dur: 1.0, chord: 'G7', phrase: 'Refren A' },
+      { concert: 57, dur: 1.0, chord: 'G7', phrase: 'Refren A' },
+      { concert: 55, dur: 2.0, chord: 'C7', phrase: 'Refren A', barStart: true },
+      { concert: 60, dur: 2.0, chord: 'C7', phrase: 'Refren A' },
+      { concert: 57, dur: 1.0, chord: 'F',  phrase: 'Refren B', barStart: true },
+      { concert: 57, dur: 1.0, chord: 'F',  phrase: 'Refren B' },
+      { concert: 57, dur: 2.0, chord: 'F',  phrase: 'Refren B' },
+      { concert: 57, dur: 1.0, chord: 'F',  phrase: 'Refren B', barStart: true },
+      { concert: 57, dur: 1.0, chord: 'F',  phrase: 'Refren B' },
+      { concert: 57, dur: 2.0, chord: 'F',  phrase: 'Refren B' },
+      { concert: 57, dur: 1.0, chord: 'F',  phrase: 'Refren B', barStart: true },
+      { concert: 60, dur: 1.0, chord: 'F',  phrase: 'Refren B' },
+      { concert: 53, dur: 1.5, chord: 'F',  phrase: 'Refren B' },
+      { concert: 55, dur: 0.5, chord: 'F',  phrase: 'Refren B' },
+      { concert: 57, dur: 4.0, chord: 'F',  phrase: 'Refren B', barStart: true },
+      { concert: 58, dur: 1.0, chord: 'Bb', phrase: 'Finał', barStart: true },
+      { concert: 58, dur: 1.0, chord: 'Bb', phrase: 'Finał' },
+      { concert: 58, dur: 1.5, chord: 'Bb', phrase: 'Finał' },
+      { concert: 58, dur: 0.5, chord: 'Bb', phrase: 'Finał' },
+      { concert: 58, dur: 1.0, chord: 'F',  phrase: 'Finał', barStart: true },
+      { concert: 57, dur: 1.0, chord: 'F',  phrase: 'Finał' },
+      { concert: 57, dur: 1.0, chord: 'F',  phrase: 'Finał' },
+      { concert: 57, dur: 0.5, chord: 'F',  phrase: 'Finał' },
+      { concert: 57, dur: 0.5, chord: 'F',  phrase: 'Finał' },
+      { concert: 60, dur: 1.0, chord: 'C7', phrase: 'Finał', barStart: true },
+      { concert: 60, dur: 1.0, chord: 'C7', phrase: 'Finał' },
+      { concert: 58, dur: 1.0, chord: 'C7', phrase: 'Finał' },
+      { concert: 55, dur: 1.0, chord: 'C7', phrase: 'Finał' },
+      { concert: 53, dur: 4.0, chord: 'F',  phrase: 'Finał', barStart: true },
+    ]
+  },
+  we_wish: {
+    title: 'We Wish You a Merry Christmas',
+    desc: 'Skoczna kolęda angielska w metrum 3/4 z przedtaktem (zaczynaj przedtakt smyczkiem w górę ∨!). Bardzo naturalnie leży na strunach D i A.',
+    tip: {
+      easy: 'W <strong>G-dur (1♯)</strong> zaczynasz na otwartej strunie D4 (przedtakt w górę ∨). Przy ósemkach zmniejszaj długość smyczka, żeby rytm był lekki i taneczny.',
+      concert: 'W koncertowym <strong>F-dur (1♭)</strong> grasz C4 (3 na G) do B♭4 (niski 1 na A) — dokładny odpowiednik wersji z SaxCoach.'
+    },
+    beatsPerBar: 3,
+    beatUnit: 4,
+    pickupBeats: 1,
+    defaultBpm: 136,
+    shift:    { easy: 2, concert: 0 },
+    keyLabel: { easy: 'G-dur (1♯)', concert: 'F-dur (1♭)' },
+    keySig:   { easy: 'G', concert: 'F' },
+    useFlats: { easy: false, concert: true },
+    notes: [
+      { concert: 60, dur: 1.0, chord: 'F',   phrase: 'Przedtakt', isPickup: true },
+      { concert: 65, dur: 1.0, chord: 'F',   phrase: 'Fraza 1', barStart: true },
+      { concert: 65, dur: 0.5, chord: 'F',   phrase: 'Fraza 1' },
+      { concert: 67, dur: 0.5, chord: 'F',   phrase: 'Fraza 1' },
+      { concert: 65, dur: 0.5, chord: 'F',   phrase: 'Fraza 1' },
+      { concert: 64, dur: 0.5, chord: 'F',   phrase: 'Fraza 1' },
+      { concert: 62, dur: 1.0, chord: 'Bb',  phrase: 'Fraza 1', barStart: true },
+      { concert: 62, dur: 1.0, chord: 'Bb',  phrase: 'Fraza 1' },
+      { concert: 62, dur: 1.0, chord: 'Bb',  phrase: 'Fraza 1' },
+      { concert: 67, dur: 1.0, chord: 'G7',  phrase: 'Fraza 2', barStart: true },
+      { concert: 67, dur: 0.5, chord: 'G7',  phrase: 'Fraza 2' },
+      { concert: 69, dur: 0.5, chord: 'G7',  phrase: 'Fraza 2' },
+      { concert: 67, dur: 0.5, chord: 'G7',  phrase: 'Fraza 2' },
+      { concert: 65, dur: 0.5, chord: 'G7',  phrase: 'Fraza 2' },
+      { concert: 64, dur: 1.0, chord: 'C7',  phrase: 'Fraza 2', barStart: true },
+      { concert: 60, dur: 1.0, chord: 'C7',  phrase: 'Fraza 2' },
+      { concert: 60, dur: 1.0, chord: 'C7',  phrase: 'Fraza 2' },
+      { concert: 69, dur: 1.0, chord: 'Dm7', phrase: 'Fraza 3', barStart: true },
+      { concert: 69, dur: 0.5, chord: 'Dm7', phrase: 'Fraza 3' },
+      { concert: 70, dur: 0.5, chord: 'Dm7', phrase: 'Fraza 3' },
+      { concert: 69, dur: 0.5, chord: 'Dm7', phrase: 'Fraza 3' },
+      { concert: 67, dur: 0.5, chord: 'Dm7', phrase: 'Fraza 3' },
+      { concert: 65, dur: 1.0, chord: 'Bb',  phrase: 'Fraza 3', barStart: true },
+      { concert: 62, dur: 1.0, chord: 'Bb',  phrase: 'Fraza 3' },
+      { concert: 60, dur: 0.5, chord: 'Bb',  phrase: 'Fraza 3' },
+      { concert: 60, dur: 0.5, chord: 'Bb',  phrase: 'Fraza 3' },
+      { concert: 62, dur: 1.0, chord: 'Gm7', phrase: 'Finał', barStart: true },
+      { concert: 67, dur: 1.0, chord: 'C7',  phrase: 'Finał' },
+      { concert: 64, dur: 1.0, chord: 'C7',  phrase: 'Finał' },
+      { concert: 65, dur: 3.0, chord: 'F',   phrase: 'Finał', barStart: true },
+    ]
+  },
+  cw_full: {
+    title: 'Careless Whisper — solo (4 frazy)',
+    desc: 'Pełny legendarny motyw (4 frazy) w 1. pozycji skrzypiec — niesamowicie brzmi na strunach D, A i E! Wypróbuj też miękkie vibrato na ostatnich nutach fraz.',
+    tip: {
+      easy: 'W <strong>e-moll / G-dur (1♯: F♯)</strong> motyw ląduje czysto na F♯5 (palec 1 na E) i E5 (otwarta struna E). Zwróć uwagę na płynną zmianę strun w przebiegu fraz 1–3.',
+      concert: 'Oryginalna tonacja koncertowa <strong>d-moll / F-dur (1♭: B♭)</strong>: zakres A3–E5 mieści się w całości w 1. pozycji skrzypiec (duet z saksem!).'
+    },
+    beatsPerBar: 4,
+    beatUnit: 4,
+    pickupBeats: 0,
+    defaultBpm: 128,
+    shift:    { easy: 2, concert: 0 },
+    keyLabel: { easy: 'e-moll (1♯)', concert: 'd-moll (1♭)' },
+    keySig:   { easy: 'Em', concert: 'Dm' },
+    useFlats: { easy: false, concert: true },
+    notes: [
+      { concert: 76, dur: 1.0, chord: 'Dm7', phrase: 'Fraza 1', barStart: true },
+      { concert: 74, dur: 0.5, chord: 'Dm7', phrase: 'Fraza 1' },
+      { concert: 69, dur: 1.0, chord: 'Dm7', phrase: 'Fraza 1' },
+      { concert: 65, dur: 1.5, chord: 'Dm7', phrase: 'Fraza 1' },
+      { concert: 76, dur: 1.0, chord: 'Dm7', phrase: 'Fraza 1', barStart: true },
+      { concert: 74, dur: 0.5, chord: 'Dm7', phrase: 'Fraza 1' },
+      { concert: 69, dur: 1.0, chord: 'Dm7', phrase: 'Fraza 1' },
+      { concert: 65, dur: 1.5, chord: 'Dm7', phrase: 'Fraza 1' },
+      { concert: 72, dur: 1.0, chord: 'Gm7', phrase: 'Fraza 2', barStart: true },
+      { concert: 70, dur: 0.5, chord: 'Gm7', phrase: 'Fraza 2' },
+      { concert: 65, dur: 1.0, chord: 'Gm7', phrase: 'Fraza 2' },
+      { concert: 62, dur: 1.5, chord: 'Gm7', phrase: 'Fraza 2' },
+      { concert: 72, dur: 1.0, chord: 'Gm7', phrase: 'Fraza 2', barStart: true },
+      { concert: 70, dur: 0.5, chord: 'Gm7', phrase: 'Fraza 2' },
+      { concert: 65, dur: 2.5, chord: 'Gm7', phrase: 'Fraza 2' },
+      { concert: 70, dur: 1.0, chord: 'Bbmaj7', phrase: 'Fraza 3', barStart: true },
+      { concert: 69, dur: 1.0, chord: 'Bbmaj7', phrase: 'Fraza 3' },
+      { concert: 65, dur: 1.0, chord: 'Bbmaj7', phrase: 'Fraza 3' },
+      { concert: 62, dur: 1.0, chord: 'Bbmaj7', phrase: 'Fraza 3' },
+      { concert: 58, dur: 4.0, chord: 'Bbmaj7', phrase: 'Fraza 3', barStart: true },
+      { concert: 57, dur: 1.0, chord: 'Am7', phrase: 'Fraza 4', barStart: true },
+      { concert: 58, dur: 1.0, chord: 'Am7', phrase: 'Fraza 4' },
+      { concert: 60, dur: 1.0, chord: 'Am7', phrase: 'Fraza 4' },
+      { concert: 62, dur: 1.0, chord: 'Am7', phrase: 'Fraza 4' },
+      { concert: 64, dur: 1.0, chord: 'Am7', phrase: 'Fraza 4', barStart: true },
+      { concert: 65, dur: 1.0, chord: 'Am7', phrase: 'Fraza 4' },
+      { concert: 67, dur: 1.0, chord: 'Am7', phrase: 'Fraza 4' },
+      { concert: 69, dur: 2.0, chord: 'Am7', phrase: 'Fraza 4' },
+    ]
+  },
+  cw_easy: {
+    title: 'Careless Whisper — łatwiejsza (2 frazy)',
+    desc: 'Krótsza wersja (pierwsze 2 frazy), przeniesiona do wygodnego średniego rejestru skrzypiec na strunach D, A i E — idealna do nauki rytmu z mikrofonem.',
+    tip: {
+      easy: 'W <strong>e-moll (1♯)</strong> ćwicz spokojnie wolne przejścia między struną E, A i D.',
+      concert: 'W koncertowym <strong>d-moll (1♭, +okt.)</strong> możesz ćwiczyć wolniejsze tempo i przejście do pełnego sola.'
+    },
+    beatsPerBar: 4,
+    beatUnit: 4,
+    pickupBeats: 0,
+    defaultBpm: 112,
+    shift:    { easy: 14, concert: 12 },
+    keyLabel: { easy: 'e-moll (1♯)', concert: 'd-moll (1♭, +okt.)' },
+    keySig:   { easy: 'Em', concert: 'Dm' },
+    useFlats: { easy: false, concert: true },
+    notes: [
+      { concert: 64, dur: 1.0, chord: 'Dm7', phrase: 'Fraza 1', barStart: true },
+      { concert: 62, dur: 0.5, chord: 'Dm7', phrase: 'Fraza 1' },
+      { concert: 57, dur: 1.0, chord: 'Dm7', phrase: 'Fraza 1' },
+      { concert: 53, dur: 1.5, chord: 'Dm7', phrase: 'Fraza 1' },
+      { concert: 64, dur: 1.0, chord: 'Dm7', phrase: 'Fraza 1', barStart: true },
+      { concert: 62, dur: 0.5, chord: 'Dm7', phrase: 'Fraza 1' },
+      { concert: 57, dur: 1.0, chord: 'Dm7', phrase: 'Fraza 1' },
+      { concert: 53, dur: 1.5, chord: 'Dm7', phrase: 'Fraza 1' },
+      { concert: 60, dur: 1.0, chord: 'Gm7', phrase: 'Fraza 2', barStart: true },
+      { concert: 58, dur: 0.5, chord: 'Gm7', phrase: 'Fraza 2' },
+      { concert: 53, dur: 1.0, chord: 'Gm7', phrase: 'Fraza 2' },
+      { concert: 50, dur: 1.5, chord: 'Gm7', phrase: 'Fraza 2' },
+      { concert: 60, dur: 1.0, chord: 'Gm7', phrase: 'Fraza 2', barStart: true },
+      { concert: 58, dur: 0.5, chord: 'Gm7', phrase: 'Fraza 2' },
+      { concert: 53, dur: 2.5, chord: 'Gm7', phrase: 'Fraza 2' },
+    ]
+  },
+  ode: {
+    title: 'Oda do radości — uproszczona',
+    desc: 'Klasyczne ćwiczenie dla początkujących: tylko 5 sąsiednich dźwięków! W wersji łatwej D-dur grasz całość na strunie D plus otwartej A4.',
+    tip: {
+      easy: 'W <strong>D-dur (2♯)</strong> połóż dłoń w 1. pozycji na strunie D (D4–E4–F♯4–G4) i użyj otwartej A4. Trzymaj palec 2 (F♯4) blisko palca 3 (G4)!',
+      concert: 'W koncertowym <strong>F-dur (1♭, +okt.)</strong> melodię grasz na strunie D (F4–G4) i A (A4–B♭4–C5) — idealny duet z saksofonem.'
+    },
+    beatsPerBar: 4,
+    beatUnit: 4,
+    pickupBeats: 0,
+    defaultBpm: 100,
+    shift:    { easy: 9, concert: 12 },
+    keyLabel: { easy: 'D-dur (2♯)', concert: 'F-dur (1♭, +okt.)' },
+    keySig:   { easy: 'D', concert: 'F' },
+    useFlats: { easy: false, concert: true },
+    notes: [
+      { concert: 57, dur: 1.0, chord: 'F',  phrase: 'Część A', barStart: true },
+      { concert: 57, dur: 1.0, chord: 'F',  phrase: 'Część A' },
+      { concert: 58, dur: 1.0, chord: 'F',  phrase: 'Część A' },
+      { concert: 60, dur: 1.0, chord: 'F',  phrase: 'Część A' },
+      { concert: 60, dur: 1.0, chord: 'C7', phrase: 'Część A', barStart: true },
+      { concert: 58, dur: 1.0, chord: 'C7', phrase: 'Część A' },
+      { concert: 57, dur: 1.0, chord: 'C7', phrase: 'Część A' },
+      { concert: 55, dur: 1.0, chord: 'C7', phrase: 'Część A' },
+      { concert: 53, dur: 1.0, chord: 'F',  phrase: 'Część A', barStart: true },
+      { concert: 53, dur: 1.0, chord: 'F',  phrase: 'Część A' },
+      { concert: 55, dur: 1.0, chord: 'F',  phrase: 'Część A' },
+      { concert: 57, dur: 1.0, chord: 'F',  phrase: 'Część A' },
+      { concert: 57, dur: 1.5, chord: 'C7', phrase: 'Część A', barStart: true },
+      { concert: 55, dur: 0.5, chord: 'C7', phrase: 'Część A' },
+      { concert: 55, dur: 2.0, chord: 'C7', phrase: 'Część A' },
+      { concert: 57, dur: 1.0, chord: 'F',  phrase: 'Część B', barStart: true },
+      { concert: 57, dur: 1.0, chord: 'F',  phrase: 'Część B' },
+      { concert: 58, dur: 1.0, chord: 'F',  phrase: 'Część B' },
+      { concert: 60, dur: 1.0, chord: 'F',  phrase: 'Część B' },
+      { concert: 60, dur: 1.0, chord: 'C7', phrase: 'Część B', barStart: true },
+      { concert: 58, dur: 1.0, chord: 'C7', phrase: 'Część B' },
+      { concert: 57, dur: 1.0, chord: 'C7', phrase: 'Część B' },
+      { concert: 55, dur: 1.0, chord: 'C7', phrase: 'Część B' },
+      { concert: 53, dur: 1.0, chord: 'F',  phrase: 'Część B', barStart: true },
+      { concert: 53, dur: 1.0, chord: 'F',  phrase: 'Część B' },
+      { concert: 55, dur: 1.0, chord: 'Bb', phrase: 'Część B' },
+      { concert: 57, dur: 1.0, chord: 'Bb', phrase: 'Część B' },
+      { concert: 55, dur: 1.5, chord: 'C7', phrase: 'Część B', barStart: true },
+      { concert: 53, dur: 0.5, chord: 'C7', phrase: 'Część B' },
+      { concert: 53, dur: 2.0, chord: 'F',  phrase: 'Część B' },
+    ]
+  }
+};
+
+let currentMode = 'easy'; // 'easy' | 'concert'
+let currentSongKey = 'hallelujah';
+let currentIndex = 0;
+let completed = new Set();
+let tuningString = null; // null | 'G' | 'D' | 'A' | 'E'
+
+let audioCtx = null;
+let micStream = null;
+let analyser = null;
+let timeBuf = null;
+let isListening = false;
+let rafId = null;
+let lastFrameTime = 0;
+let holdAccum = 0;
+let advanceCooldownUntil = 0;
+let backingTimer = null;
+let backingStep = 0;
+let lastLiveChord = null;
+let pitchHistory = [];
+
+// Odsłuch całości (preview)
+let isPreviewing = false;
+let previewTimers = [];
+let activeNodes = [];
+
+// Parametry z kalibracji
+let HOLD_REQUIRED_MS = 260;
+let TOLERANCE_CENTS = 35;
+let RMS_THRESHOLD = 0.014;
+
+// Stałe pięciolinii (SVG)
+const STAFF_TOP_Y = 60;      // Linia 5: F5 (step 38)
+const STAFF_LINE_GAP = 10;   // Odstęp między liniami
+const STAFF_STEP_Y = 5;      // 1 stopień diatoniczny = 5px
+const STAFF_BOTTOM_Y = 100;  // Linia 1: E4 (step 30)
+const STEP_E4 = 30;
+const NOTE_SPACING = 54;
+
+function svgEl(tag, attrs = {}) {
+  const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+  return el;
+}
+
+function stepToY(step) {
+  return STAFF_BOTTOM_Y - (step - STEP_E4) * STAFF_STEP_Y;
+}
+function midiToFreq(m) {
+  return 440 * Math.pow(2, (m - 69) / 12);
+}
+function freqToMidi(f) {
+  return 69 + 12 * Math.log2(f / 440);
+}
+function midiToName(m, useFlats = false) {
+  const names = useFlats ? FLAT_NAMES : SHARP_NAMES;
+  const note = names[((m % 12) + 12) % 12];
+  const oct = Math.floor(m / 12) - 1;
+  return note + oct;
+}
+function formatChordDisplay(ch) {
+  return String(ch || '').replace(/b/g, '♭').replace(/#/g, '♯');
+}
+
+function getSong() { return SONGS[currentSongKey]; }
+function getShift() { return getSong().shift[currentMode] || 0; }
+function getUseFlats() { return Boolean(getSong().useFlats[currentMode]); }
+function getKeySig() { return getSong().keySig[currentMode]; }
+
+function getTargetMidi(noteObj) {
+  return noteObj.concert + getShift();
+}
+function getTargetChord(noteObj) {
+  return transposeChord(noteObj.chord, getShift(), getUseFlats());
+}
+
+function getPlayableIndices(notes) {
+  const out = [];
+  notes.forEach((n, i) => { if (!n.rest) out.push(i); });
+  return out;
+}
+function nextPlayableIndex(fromIdx, wrap = true) {
+  const notes = getSong().notes;
+  for (let i = fromIdx; i < notes.length; i++) {
+    if (!notes[i].rest) return i;
+  }
+  if (wrap) {
+    for (let i = 0; i < fromIdx && i < notes.length; i++) {
+      if (!notes[i].rest) return i;
+    }
+  }
+  return 0;
+}
+
+// Kierunek smyczka ('down' = ∏, 'up' = ∨) obliczany naturalnie dla fraz
+function computeBowings(notes) {
+  const res = [];
+  let bow = 'down';
+  notes.forEach((n, idx) => {
+    if (n.rest) {
+      res.push(null);
+      return;
+    }
+    if (idx === 0 && n.isPickup) {
+      bow = 'up';
+    } else if (idx > 0 && notes[idx - 1].rest) {
+      // Po pauzie krótkie przedtakty zwykle w górę, początki taktu w dół
+      bow = n.barStart ? 'down' : 'up';
+    }
+    res.push(bow);
+    bow = (bow === 'down') ? 'up' : 'down';
+  });
+  return res;
+}
+
+function midiToStaffInfo(midi, keySig) {
+  const useFlats = (keySig === 'F' || keySig === 'Dm' || keySig === 'Bb' || keySig === 'Eb' || keySig === 'Ab');
+  const noteNameFull = midiToName(midi, useFlats);
+  const m = noteNameFull.match(/^([A-G])([#b]?)(-?\d+)$/);
+  const letter = m[1];
+  const acc = m[2];
+  const oct = parseInt(m[3], 10);
+  const step = oct * 7 + DIATONIC_IDX[letter];
+
+  const sharpSets = {
+    G: new Set(['F']),
+    Em: new Set(['F']),
+    D: new Set(['F','C']),
+    A: new Set(['F','C','G']),
+  };
+  const flatSets = {
+    F: new Set(['B']),
+    Dm: new Set(['B']),
+    Bb: new Set(['B','E']),
+    Eb: new Set(['B','E','A']),
+    Ab: new Set(['B','E','A','D']),
+  };
+
+  const inKeySharps = sharpSets[keySig] || new Set();
+  const inKeyFlats  = flatSets[keySig] || new Set();
+  let showAcc = '';
+  if (useFlats) {
+    if (acc === 'b' && !inKeyFlats.has(letter)) showAcc = 'b';
+    if (acc === '' && inKeyFlats.has(letter)) showAcc = 'n';
+  } else {
+    if (acc === '#' && !inKeySharps.has(letter)) showAcc = '#';
+    if (acc === '' && inKeySharps.has(letter)) showAcc = 'n';
+  }
+  const accSym = acc === '#' ? '♯' : (acc === 'b' ? '♭' : '');
+  return { step, y: stepToY(step), label: letter + accSym + oct, showAcc };
+}
+
+function drawFlatGlyph(parent, x, y, color = '#1e2430', scale = 1) {
+  const g = svgEl('g', { transform: `translate(${x},${y}) scale(${scale})` });
+  g.appendChild(svgEl('line', { x1: -2.2, y1: -12.5, x2: -2.2, y2: 4.5, stroke: color, 'stroke-width': 1.35, 'stroke-linecap': 'round' }));
+  g.appendChild(svgEl('path', {
+    d: 'M -2.2 -1.2 C 2.2 -4.8, 5.2 -0.5, 2.5 2.4 C 0.8 4.1, -1.2 4.3, -2.2 4.4',
+    fill: 'none', stroke: color, 'stroke-width': 1.55, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'
+  }));
+  parent.appendChild(g);
+}
+function drawSharpGlyph(parent, x, y, color = '#1e2430', scale = 1) {
+  const g = svgEl('g', { transform: `translate(${x},${y}) scale(${scale})` });
+  g.appendChild(svgEl('line', { x1: -2.3, y1: -8.5, x2: -2.3, y2: 8.5, stroke: color, 'stroke-width': 1.1 }));
+  g.appendChild(svgEl('line', { x1:  2.3, y1: -9.5, x2:  2.3, y2: 7.5, stroke: color, 'stroke-width': 1.1 }));
+  g.appendChild(svgEl('line', { x1: -4.8, y1: -2.2, x2:  4.8, y2: -4.2, stroke: color, 'stroke-width': 2.2 }));
+  g.appendChild(svgEl('line', { x1: -4.8, y1:  3.6, x2:  4.8, y2:  1.6, stroke: color, 'stroke-width': 2.2 }));
+  parent.appendChild(g);
+}
+function drawNaturalGlyph(parent, x, y, color = '#1e2430') {
+  const g = svgEl('g', { transform: `translate(${x},${y})` });
+  g.appendChild(svgEl('line', { x1: -2.5, y1: -8, x2: -2.5, y2: 4, stroke: color, 'stroke-width': 1.1 }));
+  g.appendChild(svgEl('line', { x1:  2.5, y1: -4, x2:  2.5, y2: 8, stroke: color, 'stroke-width': 1.1 }));
+  g.appendChild(svgEl('line', { x1: -2.8, y1: -2.5, x2: 2.8, y2: -4, stroke: color, 'stroke-width': 1.9 }));
+  g.appendChild(svgEl('line', { x1: -2.8, y1:  3.8, x2: 2.8, y2:  2.3, stroke: color, 'stroke-width': 1.9 }));
+  parent.appendChild(g);
+}
+function drawBowMark(parent, x, y, type, color = '#4c5360') {
+  const g = svgEl('g', { transform: `translate(${x},${y})` });
+  if (type === 'down') {
+    // Klasyczny symbol smyczka w dół (∏)
+    g.appendChild(svgEl('line', { x1: -4.2, y1: -4.5, x2: -4.2, y2: 3.5, stroke: color, 'stroke-width': 1.25 }));
+    g.appendChild(svgEl('line', { x1:  4.2, y1: -4.5, x2:  4.2, y2: 3.5, stroke: color, 'stroke-width': 1.25 }));
+    g.appendChild(svgEl('line', { x1: -4.8, y1: -4.0, x2:  4.8, y2: -4.0, stroke: color, 'stroke-width': 2.5 }));
+  } else {
+    // Klasyczny symbol smyczka w górę (∨)
+    g.appendChild(svgEl('path', {
+      d: 'M -4.2 -4.8 L 0 3.6 L 4.2 -4.8',
+      fill: 'none', stroke: color, 'stroke-width': 1.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'
+    }));
+  }
+  parent.appendChild(g);
+}
+
+// Stały panel klucza wiolinowego, znaków przykluczowych i metrum
+function renderClefPanel() {
+  const svg = document.getElementById('clefSvg');
+  svg.innerHTML = '';
+  for (let i = 0; i < 5; i++) {
+    const y = STAFF_TOP_Y + i * STAFF_LINE_GAP;
+    svg.appendChild(svgEl('line', { x1: 0, y1: y, x2: 90, y2: y, stroke: '#4c5360', 'stroke-width': 1.05 }));
+  }
+  const clefPath = [
+    'M 19 100',
+    'C 15 100 12 97 13 93',
+    'C 14 90 17 89 19 91',
+    'C 21 93 20 97 17 98',
+    'C 21 99 25 95 24 87',
+    'L 18 38',
+    'C 17 29 21 24 24 26',
+    'C 27 28 27 37 21 46',
+    'C 15 54 9 62 9 71',
+    'C 9 80 15 86 23 85',
+    'C 30 84 33 78 31 72',
+    'C 29 66 22 64 17 68',
+    'C 13 71 13 77 17 80',
+    'C 20 82 24 80 24 76'
+  ].join(' ');
+  const cg = svgEl('g', { transform: 'translate(0, 14)' }); // G4 (step 32) = y 90
+  cg.appendChild(svgEl('path', {
+    d: clefPath, fill: 'none', stroke: '#1e2430',
+    'stroke-width': 2.2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'
+  }));
+  svg.appendChild(cg);
+
+  const keySig = getKeySig();
+  let tsX = 68;
+  if (keySig === 'G' || keySig === 'Em') {
+    drawSharpGlyph(svg, 39, stepToY(38), '#1e2430', 0.85); // F#5
+    tsX = 62;
+  } else if (keySig === 'D') {
+    drawSharpGlyph(svg, 38, stepToY(38), '#1e2430', 0.85); // F#5
+    drawSharpGlyph(svg, 46, stepToY(35), '#1e2430', 0.85); // C#5
+    tsX = 66;
+  } else if (keySig === 'F' || keySig === 'Dm') {
+    drawFlatGlyph(svg, 39, stepToY(34), '#1e2430', 0.96); // Bb4
+    tsX = 62;
+  } else if (keySig === 'Ab') {
+    drawFlatGlyph(svg, 36, stepToY(34), '#1e2430', 0.9); // Bb4
+    drawFlatGlyph(svg, 43, stepToY(37), '#1e2430', 0.9); // Eb5
+    drawFlatGlyph(svg, 50, stepToY(33), '#1e2430', 0.9); // Ab4
+    drawFlatGlyph(svg, 57, stepToY(36), '#1e2430', 0.9); // Db5
+    tsX = 76;
+  }
+
+  const song = getSong();
+  const bpb = song.beatsPerBar || 4;
+  const bUnit = song.beatUnit || 4;
+  const tsTop = svgEl('text', {
+    x: tsX, y: STAFF_TOP_Y + 17, 'text-anchor': 'middle',
+    fill: '#1e2430', 'font-size': '19', 'font-weight': '800',
+    'font-family': 'Georgia, serif'
+  });
+  tsTop.textContent = String(bpb);
+  svg.appendChild(tsTop);
+  const tsBot = svgEl('text', {
+    x: tsX, y: STAFF_TOP_Y + 37, 'text-anchor': 'middle',
+    fill: '#1e2430', 'font-size': '19', 'font-weight': '800',
+    'font-family': 'Georgia, serif'
+  });
+  tsBot.textContent = String(bUnit);
+  svg.appendChild(tsBot);
+}
+
+// Przewijana pięciolinia
+function renderStaff() {
+  const song = getSong();
+  const keySig = getKeySig();
+  const notes = song.notes;
+  const bowings = computeBowings(notes);
+  const showFingers = document.getElementById('chkShowFingers').checked;
+  const showBow = document.getElementById('chkShowBow').checked;
+  const isSixEight = song.beatUnit === 8;
+
+  const totalW = Math.max(360, notes.length * NOTE_SPACING + 44);
+  const svg = document.getElementById('staffSvg');
+  svg.setAttribute('width', totalW);
+  svg.setAttribute('viewBox', `0 0 ${totalW} 172`);
+  svg.innerHTML = '';
+
+  for (let i = 0; i < 5; i++) {
+    const y = STAFF_TOP_Y + i * STAFF_LINE_GAP;
+    svg.appendChild(svgEl('line', { x1: 0, y1: y, x2: totalW, y2: y, stroke: '#4c5360', 'stroke-width': 1.05 }));
+  }
+
+  let activeX = 28;
+  let lastChord = '';
+
+  notes.forEach((n, idx) => {
+    const x = 28 + idx * NOTE_SPACING;
+    const isCurrent = idx === currentIndex;
+    const isDone = completed.has(idx);
+    const ch = getTargetChord(n);
+
+    if (n.barStart && idx > 0) {
+      svg.appendChild(svgEl('line', {
+        x1: x - NOTE_SPACING / 2, y1: STAFF_TOP_Y,
+        x2: x - NOTE_SPACING / 2, y2: STAFF_BOTTOM_Y,
+        stroke: '#8a8272', 'stroke-width': 1.2
+      }));
+    }
+
+    if (isCurrent) {
+      activeX = x;
+      svg.appendChild(svgEl('rect', {
+        x: x - 21, y: 5, width: 42, height: 162, rx: 9,
+        fill: isPreviewing ? 'rgba(46, 204, 113, 0.20)' : 'rgba(232, 155, 60, 0.24)',
+        stroke: isPreviewing ? '#27ae60' : '#e89b3c',
+        'stroke-width': 1.6
+      }));
+    }
+
+    if (n.barStart || ch !== lastChord) {
+      const cText = svgEl('text', {
+        x, y: 14, 'text-anchor': 'middle',
+        fill: isCurrent ? '#8f4d08' : '#586070',
+        'font-size': '9.5', 'font-weight': '700'
+      });
+      cText.textContent = formatChordDisplay(ch);
+      svg.appendChild(cText);
+      lastChord = ch;
+    }
+
+    if (n.rest) {
+      const rColor = isCurrent ? '#137a3d' : '#6c7587';
+      svg.appendChild(svgEl('rect', {
+        x: x - 7, y: STAFF_TOP_Y + 15, width: 14, height: 6, rx: 1.5, fill: rColor
+      }));
+      const rLbl = svgEl('text', {
+        x, y: 148, 'text-anchor': 'middle',
+        fill: rColor, 'font-size': '8.6', 'font-weight': '700'
+      });
+      rLbl.textContent = `pauza (${n.dur})`;
+      svg.appendChild(rLbl);
+      return;
+    }
+
+    const tMidi = getTargetMidi(n);
+    const info = midiToStaffInfo(tMidi, keySig);
+    const vpos = VIOLIN_POSITIONS[tMidi] || { str: '?', finger: '?', offset: 0 };
+    const ink = isCurrent ? (isPreviewing ? '#137a3d' : '#7a3e00') : (isDone ? '#1d8a4b' : '#1e2430');
+
+    // Linie dodane
+    if (info.step >= 40) {
+      for (let ls = 40; ls <= info.step; ls += 2) {
+        const ly = stepToY(ls);
+        svg.appendChild(svgEl('line', { x1: x - 11, y1: ly, x2: x + 11, y2: ly, stroke: ink, 'stroke-width': 1.2 }));
+      }
+    }
+    if (info.step <= 28) {
+      for (let ls = 28; ls >= info.step; ls -= 2) {
+        const ly = stepToY(ls);
+        svg.appendChild(svgEl('line', { x1: x - 11, y1: ly, x2: x + 11, y2: ly, stroke: ink, 'stroke-width': 1.2 }));
+      }
+    }
+
+    if (info.showAcc === '#') drawSharpGlyph(svg, x - 13, info.y, ink, 0.85);
+    if (info.showAcc === 'b') drawFlatGlyph(svg, x - 13, info.y, ink, 0.9);
+    if (info.showAcc === 'n') drawNaturalGlyph(svg, x - 13, info.y, ink);
+
+    let isWhole = false, isHalf = false, isEighth = false, isDotted = false;
+    let tieHint = '';
+    if (isSixEight) {
+      isEighth = n.dur <= 1.1;
+      isDotted = n.dur === 3 || n.dur === 6;
+      isHalf = n.dur >= 4;
+      if (n.dur === 5) tieHint = '~5♪';
+      if (n.dur === 4) tieHint = '4♪';
+      if (n.dur === 6) tieHint = '6♪';
+    } else {
+      isWhole = n.dur >= 3.5;
+      isHalf = n.dur >= 1.75 && n.dur < 3.5;
+      isEighth = n.dur < 0.85;
+      isDotted = (n.dur >= 1.4 && n.dur <= 1.6) || (n.dur >= 2.4 && n.dur <= 3.1);
+    }
+
+    const stemDown = info.step >= 34;
+    const stemTopY = (!isWhole && !stemDown) ? info.y - 26 : info.y - 7;
+
+    // Symbol smyczka (∏ / ∨) powyżej nuty / laseczki (nie koliduje z akordem)
+    if (showBow && bowings[idx]) {
+      const bowY = Math.max(26, Math.min(46, stemTopY - 9));
+      drawBowMark(svg, x, bowY, bowings[idx], isCurrent ? ink : '#63584d');
+    }
+
+    svg.appendChild(svgEl('ellipse', {
+      cx: x, cy: info.y,
+      rx: isWhole ? 7.2 : 6.4, ry: 4.9,
+      transform: `rotate(-18 ${x} ${info.y})`,
+      fill: (isWhole || isHalf) ? 'none' : ink,
+      stroke: ink, 'stroke-width': (isWhole || isHalf) ? 2.1 : 1.1
+    }));
+
+    if (!isWhole) {
+      const sx = stemDown ? x - 5.8 : x + 5.8;
+      const sy2 = stemDown ? info.y + 25 : info.y - 25;
+      svg.appendChild(svgEl('line', { x1: sx, y1: info.y, x2: sx, y2: sy2, stroke: ink, 'stroke-width': 1.65 }));
+      if (isEighth) {
+        const flagD = stemDown
+          ? `M ${sx} ${sy2} C ${sx + 8} ${sy2 - 5}, ${sx + 9} ${sy2 - 14}, ${sx + 4} ${sy2 - 19}`
+          : `M ${sx} ${sy2} C ${sx + 8} ${sy2 + 5}, ${sx + 9} ${sy2 + 14}, ${sx + 4} ${sy2 + 19}`;
+        svg.appendChild(svgEl('path', {
+          d: flagD, fill: 'none', stroke: ink, 'stroke-width': 2.0, 'stroke-linecap': 'round'
+        }));
+      }
+    }
+
+    if (isDotted) {
+      const dotY = info.step % 2 === 0 ? info.y - 2.5 : info.y;
+      svg.appendChild(svgEl('circle', { cx: x + 10.5, cy: dotY, r: 1.9, fill: ink }));
+    }
+
+    if (tieHint) {
+      const th = svgEl('text', {
+        x, y: 135, 'text-anchor': 'middle',
+        fill: '#6c7587', 'font-size': '7.4', 'font-weight': '600'
+      });
+      th.textContent = tieHint;
+      svg.appendChild(th);
+    }
+
+    // Nazwa nuty
+    const nLabel = svgEl('text', {
+      x, y: 148, 'text-anchor': 'middle',
+      fill: isCurrent ? (isPreviewing ? '#137a3d' : '#7a3e00') : (isDone ? '#1d8a4b' : '#3e4656'),
+      'font-size': isCurrent ? '10.2' : '9.0',
+      'font-weight': isCurrent ? '800' : '600'
+    });
+    nLabel.textContent = info.label;
+    svg.appendChild(nLabel);
+
+    // Struna + palec (np. G0, D2, A1) pod nazwą nuty
+    if (showFingers) {
+      const fColor = { G:'#9a4f1f', D:'#2c5d8f', A:'#1c7442', E:'#8a6a06' }[vpos.str] || '#555';
+      const fLabel = svgEl('text', {
+        x, y: 161, 'text-anchor': 'middle',
+        fill: fColor, 'font-size': '9.2', 'font-weight': '800'
+      });
+      const halfMark = (vpos.offset === 1 || vpos.offset === 3 || vpos.offset === 6) ? '↓' : '';
+      fLabel.textContent = `${vpos.str}${vpos.finger}${halfMark}`;
+      svg.appendChild(fLabel);
+    }
+
+    const hit = svgEl('rect', {
+      x: x - NOTE_SPACING / 2, y: 0, width: NOTE_SPACING, height: 172,
+      fill: 'transparent', class: 'staff-note-hit'
+    });
+    hit.addEventListener('click', () => {
+      if (isPreviewing) stopPreview();
+      tuningString = null;
+      updateTunerButtons();
+      currentIndex = idx;
+      holdAccum = 0;
+      renderAll();
+    });
+    svg.appendChild(hit);
+  });
+
+  const endX = 28 + (notes.length - 1) * NOTE_SPACING + 28;
+  svg.appendChild(svgEl('line', { x1: endX - 4, y1: STAFF_TOP_Y, x2: endX - 4, y2: STAFF_BOTTOM_Y, stroke: '#4c5360', 'stroke-width': 1.2 }));
+  svg.appendChild(svgEl('line', { x1: endX, y1: STAFF_TOP_Y, x2: endX, y2: STAFF_BOTTOM_Y, stroke: '#1e2430', 'stroke-width': 3 }));
+
+  const scroller = document.getElementById('staffScroll');
+  const targetLeft = Math.max(0, activeX - scroller.clientWidth * 0.38);
+  scroller.scrollTo({ left: targetLeft, behavior: isPreviewing ? 'smooth' : 'auto' });
+}
+
+// Interaktywny gryf skrzypiec (1. pozycja, 4 struny G-D-A-E, paski 1-2-3-4)
+function renderFingerboard(targetMidi, noteLabel) {
+  const svg = document.getElementById('fbSvg');
+  svg.innerHTML = '';
+
+  const vpos = targetMidi !== null ? VIOLIN_POSITIONS[targetMidi] : null;
+  const activeStr = vpos ? vpos.str : (tuningString || null);
+
+  // Wymiary gryfu
+  const titleY = 12;
+  const nutY = 44;
+  const fbX = 24;
+  const fbW = 86;
+  const fbH = 170;
+  const strX = { G: 38, D: 57, A: 76, E: 95 };
+  const strW = { G: 3.1, D: 2.5, A: 1.9, E: 1.3 };
+
+  // Pozycje pionowe półtonów 0..7 (proporcjonalny rozstaw 1. pozycji)
+  const stepY = {
+    0: nutY - 12,  // pusta struna (nad siodełkiem)
+    1: nutY + 20,  // niski 1
+    2: nutY + 42,  // 1 (pasek 1)
+    3: nutY + 66,  // niski 2
+    4: nutY + 89,  // wysoki 2 (pasek 2)
+    5: nutY + 112, // 3 (pasek 3)
+    6: nutY + 134, // niski 4 / wys. 3
+    7: nutY + 154, // 4 (pasek 4)
+  };
+
+  const t = svgEl('text', { x: 67, y: titleY, 'text-anchor': 'middle', fill: '#ab9b8c', 'font-size': '8.4', 'font-weight': '700' });
+  t.textContent = 'GRYF • 1. POZYCJA';
+  svg.appendChild(t);
+
+  // Korpus gryfu (heban)
+  svg.appendChild(svgEl('rect', {
+    x: fbX, y: nutY, width: fbW, height: fbH, rx: 5,
+    fill: '#1b1614', stroke: '#4b3629', 'stroke-width': 1.5
+  }));
+
+  // Siodełko (nut)
+  svg.appendChild(svgEl('rect', {
+    x: fbX - 2, y: nutY - 4, width: fbW + 4, height: 6, rx: 2,
+    fill: '#dfd3c3'
+  }));
+
+  // Subtelne paski dla początkujących (pozycje 1, 2-wys., 3, 4)
+  const tapes = [
+    { off: 2, lbl: '1' },
+    { off: 4, lbl: '2' },
+    { off: 5, lbl: '3' },
+    { off: 7, lbl: '4' },
+  ];
+  tapes.forEach(tp => {
+    const ty = stepY[tp.off];
+    svg.appendChild(svgEl('line', {
+      x1: fbX + 2, y1: ty, x2: fbX + fbW - 2, y2: ty,
+      stroke: 'rgba(232,155,60,0.22)', 'stroke-width': 1.1, 'stroke-dasharray': '3,3'
+    }));
+    const tl = svgEl('text', {
+      x: fbX + fbW + 7, y: ty + 3, fill: '#9f8b77', 'font-size': '8', 'font-weight': '600'
+    });
+    tl.textContent = tp.lbl;
+    svg.appendChild(tl);
+  });
+
+  // Małe znaczniki półtonów po lewej (↓ = cofnięte / niskie)
+  [
+    { off: 1, lbl: 'n1' },
+    { off: 3, lbl: 'n2' },
+    { off: 6, lbl: 'n4' },
+  ].forEach(m => {
+    const ml = svgEl('text', {
+      x: fbX - 4, y: stepY[m.off] + 3, 'text-anchor': 'end',
+      fill: '#7d6c5d', 'font-size': '7.2', 'font-weight': '600'
+    });
+    ml.textContent = m.lbl;
+    svg.appendChild(ml);
+  });
+
+  // 4 struny G, D, A, E
+  OPEN_STRINGS.forEach(s => {
+    const x = strX[s.name];
+    const isAct = activeStr === s.name;
+    // Glow pod aktywną struną
+    if (isAct) {
+      svg.appendChild(svgEl('line', {
+        x1: x, y1: nutY - 1, x2: x, y2: nutY + fbH - 2,
+        stroke: s.color, 'stroke-width': strW[s.name] + 5, opacity: 0.25, 'stroke-linecap': 'round'
+      }));
+    }
+    svg.appendChild(svgEl('line', {
+      x1: x, y1: nutY - 1, x2: x, y2: nutY + fbH - 2,
+      stroke: isAct ? s.color : '#8b7d72',
+      'stroke-width': strW[s.name]
+    }));
+    // Nazwa struny u dołu gryfu
+    const sl = svgEl('text', {
+      x, y: nutY + fbH + 11, 'text-anchor': 'middle',
+      fill: isAct ? s.color : '#948374',
+      'font-size': '9.5', 'font-weight': '800'
+    });
+    sl.textContent = s.name;
+    svg.appendChild(sl);
+  });
+
+  // Aktywna kropka palca / pusta struna
+  if (vpos) {
+    const cx = strX[vpos.str];
+    const cy = stepY[vpos.offset];
+    const sColor = STRING_COLORS[vpos.str] || '#e89b3c';
+
+    if (vpos.offset === 0) {
+      // Kółko pustej struny (0) nad siodełkiem
+      svg.appendChild(svgEl('circle', {
+        cx, cy, r: 8.5, fill: '#100d0b', stroke: sColor, 'stroke-width': 2.5
+      }));
+      const ft = svgEl('text', {
+        x: cx, y: cy + 3.2, 'text-anchor': 'middle',
+        fill: sColor, 'font-size': '9.5', 'font-weight': '800'
+      });
+      ft.textContent = '0';
+      svg.appendChild(ft);
+    } else {
+      // Wypełniony punkt nacisku palca na gryfie
+      svg.appendChild(svgEl('circle', {
+        cx, cy, r: 11.2, fill: sColor, opacity: 0.28
+      }));
+      svg.appendChild(svgEl('circle', {
+        cx, cy, r: 8.8, fill: '#e89b3c', stroke: '#fff2cf', 'stroke-width': 1.8
+      }));
+      const ft = svgEl('text', {
+        x: cx, y: cy + 3.5, 'text-anchor': 'middle',
+        fill: '#17110a', 'font-size': '10.2', 'font-weight': '900'
+      });
+      ft.textContent = vpos.finger;
+      svg.appendChild(ft);
+    }
+  } else if (tuningString) {
+    const cx = strX[tuningString];
+    const cy = stepY[0];
+    const sColor = STRING_COLORS[tuningString];
+    svg.appendChild(svgEl('circle', {
+      cx, cy, r: 8.5, fill: '#100d0b', stroke: sColor, 'stroke-width': 2.5
+    }));
+    const ft = svgEl('text', {
+      x: cx, y: cy + 3.2, 'text-anchor': 'middle',
+      fill: sColor, 'font-size': '9.5', 'font-weight': '800'
+    });
+    ft.textContent = '0';
+    svg.appendChild(ft);
+  }
+}
+
+function renderAll() {
+  const song = getSong();
+  const item = song.notes[currentIndex];
+  const useFlats = getUseFlats();
+  const bUnit = song.beatUnit || 4;
+  const playable = getPlayableIndices(song.notes);
+  const pPos = playable.indexOf(currentIndex);
+  const bowings = computeBowings(song.notes);
+  const curBow = bowings[currentIndex];
+
+  document.getElementById('songDesc').textContent = song.desc;
+  const tipBox = document.getElementById('tipBox');
+  const tipHtml = song.tip && song.tip[currentMode];
+  if (tipHtml) {
+    tipBox.innerHTML = '🎻 ' + tipHtml;
+    tipBox.classList.add('visible');
+  } else {
+    tipBox.classList.remove('visible');
+  }
+
+  document.getElementById('meterBadge').textContent = (song.beatsPerBar || 4) + '/' + bUnit;
+  document.getElementById('keyBadge').textContent = song.keyLabel[currentMode];
+  document.getElementById('chordBadge').textContent = formatChordDisplay(getTargetChord(item));
+
+  if (tuningString) {
+    const os = OPEN_STRINGS.find(s => s.name === tuningString);
+    document.getElementById('stepLabel').textContent = `STROIK SKRZYPCOWY • Struna ${os.name}`;
+    document.getElementById('targetNote').textContent = os.label;
+    document.getElementById('targetSub').textContent = `Częstotliwość wzorcowa: ${os.freq.toFixed(1)} Hz`;
+    const pill = document.getElementById('stringPill');
+    pill.className = 'string-pill ' + os.name;
+    pill.textContent = `Struna ${os.name} • Pusta struna (0)`;
+    document.getElementById('hintBox').textContent = `Pociągnij spokojnie całą długość smyczka po otwartej strunie ${os.name} i kręć kołkiem lub mikrostroikiem aż igła zatrzyma się na 0c.`;
+    document.getElementById('hintAlt').textContent = 'Kliknij „Utwór” lub dowolną nutę na pięciolinii, żeby wrócić do nauki.';
+    renderClefPanel();
+    renderStaff();
+    renderFingerboard(os.midi, os.label);
+    return;
+  }
+
+  if (item.rest) {
+    document.getElementById('stepLabel').textContent =
+      `${isPreviewing ? '▶ ODSŁUCH • ' : ''}${item.phrase} • Pauza (${item.dur} ósemki)`;
+    document.getElementById('targetNote').textContent = '𝄽';
+    document.getElementById('targetSub').textContent = `Akord: ${formatChordDisplay(getTargetChord(item))} • Chwila oddechu i ustawienie smyczka`;
+    const pill = document.getElementById('stringPill');
+    pill.className = 'string-pill D';
+    pill.textContent = 'Pauza — unieś lekko smyczek';
+    document.getElementById('hintBox').textContent = 'Weź spokojny oddech i przygotuj palec oraz smyczek do kolejnej frazy.';
+    document.getElementById('hintAlt').textContent = '';
+    renderClefPanel();
+    renderStaff();
+    renderFingerboard(null, '');
+    return;
+  }
+
+  const tMidi = getTargetMidi(item);
+  const tName = midiToName(tMidi, useFlats);
+  const prettyName = tName.replace('#', '♯').replace('b', '♭');
+  const freq = midiToFreq(tMidi);
+  const vpos = VIOLIN_POSITIONS[tMidi] || { str: 'D', finger: '?', posLabel: '', shortHint: 'Zagraj nutę ' + prettyName };
+  const bowTxt = curBow === 'down' ? '∏ (w dół)' : (curBow === 'up' ? '∨ (w górę)' : '—');
+
+  document.getElementById('stepLabel').textContent =
+    `${isPreviewing ? '▶ ODSŁUCH • ' : ''}${item.phrase} • Nuta ${pPos >= 0 ? pPos + 1 : currentIndex + 1} / ${playable.length}`;
+  document.getElementById('targetNote').textContent = prettyName;
+  document.getElementById('targetSub').textContent =
+    `Akord: ${formatChordDisplay(getTargetChord(item))} • ${freq.toFixed(1)} Hz • Smyczek: ${bowTxt}`;
+
+  const pill = document.getElementById('stringPill');
+  pill.className = 'string-pill ' + vpos.str;
+  pill.textContent = `Struna ${vpos.str} • Palec ${vpos.finger} (${vpos.posLabel})`;
+
+  document.getElementById('hintBox').textContent = vpos.shortHint;
+  document.getElementById('hintAlt').textContent = vpos.alt || '';
+  document.getElementById('holdBar').style.width = Math.min(100, (holdAccum / HOLD_REQUIRED_MS) * 100) + '%';
+
+  renderClefPanel();
+  renderStaff();
+  renderFingerboard(tMidi, prettyName);
+}
+
+function setMode(mode) {
+  if (isPreviewing) stopPreview();
+  currentMode = mode;
+  document.getElementById('btnEasy').classList.toggle('active', mode === 'easy');
+  document.getElementById('btnConcert').classList.toggle('active', mode === 'concert');
+  holdAccum = 0;
+  setStatus(
+    mode === 'easy'
+      ? 'Tryb: łatwa tonacja na skrzypce (wygodne otwarte struny i 1. pozycja).'
+      : 'Tryb: tonacja koncertowa (idealna do duetu z SaxCoach lub gry z oryginałem).',
+    ''
+  );
+  renderAll();
+  if (isListening) startBacking();
+}
+
+function selectSong(key) {
+  if (isPreviewing) stopPreview();
+  tuningString = null;
+  updateTunerButtons();
+  currentSongKey = key;
+  currentIndex = 0;
+  completed.clear();
+  holdAccum = 0;
+  const defBpm = String(getSong().defaultBpm);
+  const sel = document.getElementById('selBpm');
+  if ([...sel.options].some(o => o.value === defBpm)) sel.value = defBpm;
+  setStatus(`Wybrano: ${getSong().title}. Możesz najpierw odsłuchać całość!`, '');
+  renderAll();
+  if (isListening) startBacking();
+}
+
+function onBpmChange() {
+  if (isPreviewing) {
+    stopPreview();
+    startPreview();
+  } else if (isListening) {
+    startBacking();
+  }
+}
+
+function updateCalib() {
+  TOLERANCE_CENTS = parseInt(document.getElementById('rngTol').value, 10);
+  const rmsInt = parseInt(document.getElementById('rngRms').value, 10);
+  RMS_THRESHOLD = rmsInt / 1000;
+  HOLD_REQUIRED_MS = parseInt(document.getElementById('rngHold').value, 10);
+
+  document.getElementById('tolVal').textContent = `±${TOLERANCE_CENTS}c`;
+  document.getElementById('rmsVal').textContent = RMS_THRESHOLD.toFixed(3);
+  document.getElementById('holdVal').textContent = `${HOLD_REQUIRED_MS}ms`;
+
+  const widthPct = Math.min(80, TOLERANCE_CENTS);
+  const zone = document.getElementById('meterZone');
+  zone.style.left = (50 - widthPct / 2) + '%';
+  zone.style.width = widthPct + '%';
+}
+
+function ensureAudioCtx() {
+  if (!audioCtx) {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    audioCtx = new Ctx();
+  }
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+function trackNode(node) {
+  activeNodes.push(node);
+  return node;
+}
+
+// Ciepły syntezator smyczkowy (brzmienie skrzypiec: atak smyczka + rezonans pudła + lekkie vibrato)
+function scheduleViolinNote(midi, startTime, durationSec, volume = 0.14) {
+  const freq = midiToFreq(midi);
+  const osc1 = trackNode(audioCtx.createOscillator());
+  const osc2 = trackNode(audioCtx.createOscillator());
+  const osc3 = trackNode(audioCtx.createOscillator());
+
+  // Lekkie bogactwo harmoniczne jak żywa struna pod smyczkiem
+  osc1.type = 'sawtooth';
+  osc2.type = 'triangle';
+  osc3.type = 'sawtooth';
+  osc1.frequency.setValueAtTime(freq, startTime);
+  osc2.frequency.setValueAtTime(freq, startTime);
+  osc3.frequency.setValueAtTime(freq * 1.0022, startTime); // mikroskopijny shimmer
+
+  // Rezonans pudła rezonansowego (body formants)
+  const bodyLow = audioCtx.createBiquadFilter();
+  bodyLow.type = 'peaking';
+  bodyLow.frequency.setValueAtTime(290, startTime);
+  bodyLow.Q.setValueAtTime(1.5, startTime);
+  bodyLow.gain.setValueAtTime(4.0, startTime);
+
+  const bodyMid = audioCtx.createBiquadFilter();
+  bodyMid.type = 'peaking';
+  bodyMid.frequency.setValueAtTime(1180, startTime);
+  bodyMid.Q.setValueAtTime(1.8, startTime);
+  bodyMid.gain.setValueAtTime(3.0, startTime);
+
+  const lp = audioCtx.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.setValueAtTime(Math.min(3400, freq * 5.2), startTime);
+  lp.Q.setValueAtTime(0.8, startTime);
+
+  // Vibrato na dłuższych dźwiękach
+  const vibOsc = trackNode(audioCtx.createOscillator());
+  const vibGain = audioCtx.createGain();
+  vibOsc.frequency.setValueAtTime(5.6, startTime);
+  vibGain.gain.setValueAtTime(0, startTime);
+  if (durationSec > 0.5) {
+    vibGain.gain.setValueAtTime(0, startTime + 0.14);
+    vibGain.gain.linearRampToValueAtTime(freq * 0.0042, startTime + Math.min(0.36, durationSec * 0.55));
+  }
+  vibOsc.connect(vibGain);
+  vibGain.connect(osc1.frequency);
+  vibGain.connect(osc2.frequency);
+  vibGain.connect(osc3.frequency);
+
+  const g1 = audioCtx.createGain(); g1.gain.value = 0.42;
+  const g2 = audioCtx.createGain(); g2.gain.value = 0.45;
+  const g3 = audioCtx.createGain(); g3.gain.value = 0.16;
+
+  const gain = audioCtx.createGain();
+  const atk = Math.min(0.085, durationSec * 0.22);
+  const rel = Math.min(0.11, durationSec * 0.28);
+  gain.gain.setValueAtTime(0.0008, startTime);
+  gain.gain.linearRampToValueAtTime(volume, startTime + atk);
+  gain.gain.setValueAtTime(volume * 0.90, Math.max(startTime + atk, startTime + durationSec - rel));
+  gain.gain.exponentialRampToValueAtTime(0.0008, startTime + durationSec);
+
+  osc1.connect(g1).connect(bodyLow);
+  osc2.connect(g2).connect(bodyLow);
+  osc3.connect(g3).connect(bodyLow);
+  bodyLow.connect(bodyMid).connect(lp).connect(gain).connect(audioCtx.destination);
+
+  osc1.start(startTime);
+  osc2.start(startTime);
+  osc3.start(startTime);
+  vibOsc.start(startTime);
+  const stopT = startTime + durationSec + 0.04;
+  osc1.stop(stopT);
+  osc2.stop(stopT);
+  osc3.stop(stopT);
+  vibOsc.stop(stopT);
+}
+
+// Stroik strun G-D-A-E (czysty, stały ton wzorcowy bez vibrato!)
+function playOpenStringTone(strName) {
+  ensureAudioCtx();
+  const os = OPEN_STRINGS.find(s => s.name === strName);
+  if (!os) return;
+  const now = audioCtx.currentTime + 0.02;
+  const dur = 2.0;
+
+  const osc1 = trackNode(audioCtx.createOscillator());
+  const osc2 = trackNode(audioCtx.createOscillator());
+  const lp = audioCtx.createBiquadFilter();
+  const gain = audioCtx.createGain();
+  osc1.type = 'triangle';
+  osc2.type = 'sawtooth';
+  osc1.frequency.setValueAtTime(os.freq, now);
+  osc2.frequency.setValueAtTime(os.freq, now);
+
+  const g2 = audioCtx.createGain(); g2.gain.value = 0.22;
+  lp.type = 'lowpass';
+  lp.frequency.setValueAtTime(Math.min(2600, os.freq * 4.5), now);
+
+  gain.gain.setValueAtTime(0.0008, now);
+  gain.gain.linearRampToValueAtTime(0.18, now + 0.06);
+  gain.gain.setValueAtTime(0.15, now + dur - 0.35);
+  gain.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+
+  osc1.connect(lp);
+  osc2.connect(g2).connect(lp);
+  lp.connect(gain).connect(audioCtx.destination);
+  osc1.start(now); osc2.start(now);
+  osc1.stop(now + dur + 0.03); osc2.stop(now + dur + 0.03);
+}
+
+function updateTunerButtons() {
+  ['G','D','A','E'].forEach(s => {
+    document.getElementById('tbtn-' + s).classList.toggle('active', tuningString === s);
+  });
+  document.getElementById('tbtn-off').classList.toggle('active', !tuningString);
+  const lbl = document.getElementById('tunerModeLabel');
+  if (tuningString) {
+    const os = OPEN_STRINGS.find(s => s.name === tuningString);
+    lbl.textContent = `Tryb strojenia: ${os.label}`;
+    lbl.classList.add('visible');
+  } else {
+    lbl.classList.remove('visible');
+  }
+}
+
+function toggleStringTuner(strName) {
+  if (isPreviewing) stopPreview();
+  if (tuningString === strName) {
+    playOpenStringTone(strName);
+    return;
+  }
+  tuningString = strName;
+  pitchHistory = [];
+  stopBacking();
+  updateTunerButtons();
+  playOpenStringTone(strName);
+  const os = OPEN_STRINGS.find(s => s.name === strName);
+  setStatus(`Stroisz strunę ${os.label} (${os.freq.toFixed(1)} Hz). Włącz mikrofon (lub kliknij ponownie ${os.label}, żeby odsłuchać ton).`, '');
+  renderAll();
+}
+
+function exitStringTuner() {
+  if (!tuningString) return;
+  tuningString = null;
+  pitchHistory = [];
+  updateTunerButtons();
+  setStatus('Powrót do ćwiczenia utworu.', '');
+  renderAll();
+  if (isListening) startBacking();
+}
+
+// Podkład fortepianowo-basowy (delikatny, żeby nie zagłuszał skrzypiec)
+function scheduleBackingBeat(chordName, beatTime, beatDurSec, beatIndex, withPad = true, forceChordChange = false, beatsPerBar = 4, pickupBeats = 0, beatUnit = 4) {
+  const chord = CHORD_MIDIS[chordName] || CHORD_MIDIS['G'];
+  const isPickupBeat = beatIndex < pickupBeats;
+  const inBar = isPickupBeat ? -1 : ((beatIndex - pickupBeats) % beatsPerBar);
+  const isSixEight = beatUnit === 8 && beatsPerBar === 6;
+
+  // Lekki pędzel / klik
+  const bufSize = Math.floor(audioCtx.sampleRate * 0.04);
+  const nBuf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+  const data = nBuf.getChannelData(0);
+  for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / bufSize);
+  const noise = trackNode(audioCtx.createBufferSource());
+  noise.buffer = nBuf;
+  const hFilt = audioCtx.createBiquadFilter();
+  hFilt.type = 'highpass';
+  const isAccent = isSixEight ? (inBar === 3) : (beatsPerBar === 3 ? (inBar === 1 || inBar === 2) : (inBar === 1 || inBar === 3));
+  hFilt.frequency.setValueAtTime(isAccent ? 2800 : 5000, beatTime);
+  const hGain = audioCtx.createGain();
+  hGain.gain.setValueAtTime(isPickupBeat ? 0.012 : (isAccent ? 0.018 : 0.01), beatTime);
+  hGain.gain.exponentialRampToValueAtTime(0.001, beatTime + 0.04);
+  noise.connect(hFilt).connect(hGain).connect(audioCtx.destination);
+  noise.start(beatTime);
+
+  if (isPickupBeat) return;
+
+  // Delikatny bas
+  const doBass = isSixEight ? (inBar === 0 || inBar === 3 || forceChordChange) : (beatsPerBar === 3 ? (inBar === 0 || forceChordChange) : (inBar === 0 || inBar === 2 || forceChordChange));
+  if (doBass) {
+    const bOsc = trackNode(audioCtx.createOscillator());
+    const bGain = audioCtx.createGain();
+    bOsc.type = 'triangle';
+    const bMidi = (inBar === 0 || forceChordChange) ? chord.bass : chord.bass + 7;
+    bOsc.frequency.setValueAtTime(midiToFreq(bMidi), beatTime);
+    bGain.gain.setValueAtTime(0.001, beatTime);
+    bGain.gain.linearRampToValueAtTime(isSixEight && inBar === 3 ? 0.042 : 0.068, beatTime + 0.025);
+    const bDur = Math.min(beatDurSec * (isSixEight ? 2.7 : (beatsPerBar === 3 ? 2.5 : 1.7)), 1.5);
+    bGain.gain.exponentialRampToValueAtTime(0.001, beatTime + bDur);
+    const bFilt = audioCtx.createBiquadFilter();
+    bFilt.type = 'lowpass';
+    bFilt.frequency.setValueAtTime(400, beatTime);
+    bOsc.connect(bFilt).connect(bGain).connect(audioCtx.destination);
+    bOsc.start(beatTime);
+    bOsc.stop(beatTime + bDur + 0.04);
+  }
+
+  // Miękki pad / arpeggio fortepianowe
+  if (withPad && (inBar === 0 || forceChordChange)) {
+    const padDur = beatDurSec * (inBar === 0 ? (beatsPerBar - 0.12) : Math.max(1.2, beatsPerBar - inBar - 0.08));
+    chord.pad.forEach(m => {
+      const pOsc = trackNode(audioCtx.createOscillator());
+      const pFilt = audioCtx.createBiquadFilter();
+      const pGain = audioCtx.createGain();
+      pOsc.type = 'triangle';
+      pOsc.frequency.setValueAtTime(midiToFreq(m), beatTime);
+      pFilt.type = 'lowpass';
+      pFilt.frequency.setValueAtTime(760, beatTime);
+      pGain.gain.setValueAtTime(0.001, beatTime);
+      pGain.gain.linearRampToValueAtTime(0.023, beatTime + 0.07);
+      pGain.gain.exponentialRampToValueAtTime(0.001, beatTime + padDur);
+      pOsc.connect(pFilt).connect(pGain).connect(audioCtx.destination);
+      pOsc.start(beatTime);
+      pOsc.stop(beatTime + padDur + 0.05);
+    });
+  } else if (withPad && isSixEight) {
+    const noteMidi = chord.pad[inBar % chord.pad.length];
+    const arpDur = beatDurSec * 1.4;
+    const pOsc = trackNode(audioCtx.createOscillator());
+    const pFilt = audioCtx.createBiquadFilter();
+    const pGain = audioCtx.createGain();
+    pOsc.type = 'sine';
+    pOsc.frequency.setValueAtTime(midiToFreq(noteMidi + 12), beatTime);
+    pFilt.type = 'lowpass';
+    pFilt.frequency.setValueAtTime(1100, beatTime);
+    pGain.gain.setValueAtTime(0.001, beatTime);
+    pGain.gain.linearRampToValueAtTime(0.016, beatTime + 0.015);
+    pGain.gain.exponentialRampToValueAtTime(0.001, beatTime + arpDur);
+    pOsc.connect(pFilt).connect(pGain).connect(audioCtx.destination);
+    pOsc.start(beatTime);
+    pOsc.stop(beatTime + arpDur + 0.04);
+  } else if (withPad && beatsPerBar === 3 && (inBar === 1 || inBar === 2)) {
+    const stabDur = beatDurSec * 0.6;
+    chord.pad.forEach(m => {
+      const pOsc = trackNode(audioCtx.createOscillator());
+      const pFilt = audioCtx.createBiquadFilter();
+      const pGain = audioCtx.createGain();
+      pOsc.type = 'sine';
+      pOsc.frequency.setValueAtTime(midiToFreq(m), beatTime);
+      pFilt.type = 'lowpass';
+      pFilt.frequency.setValueAtTime(900, beatTime);
+      pGain.gain.setValueAtTime(0.001, beatTime);
+      pGain.gain.linearRampToValueAtTime(0.012, beatTime + 0.02);
+      pGain.gain.exponentialRampToValueAtTime(0.001, beatTime + stabDur);
+      pOsc.connect(pFilt).connect(pGain).connect(audioCtx.destination);
+      pOsc.start(beatTime);
+      pOsc.stop(beatTime + stabDur + 0.03);
+    });
+  }
+}
+
+function playReferenceNote() {
+  ensureAudioCtx();
+  if (tuningString) {
+    playOpenStringTone(tuningString);
+    return;
+  }
+  let item = getSong().notes[currentIndex];
+  if (item.rest) {
+    currentIndex = nextPlayableIndex(currentIndex + 1, true);
+    item = getSong().notes[currentIndex];
+    renderAll();
+  }
+  scheduleViolinNote(getTargetMidi(item), audioCtx.currentTime + 0.02, 0.95, 0.16);
+}
+
+function playSuccessChime() {
+  if (!audioCtx) return;
+  const now = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(880, now);
+  osc.frequency.exponentialRampToValueAtTime(1320, now + 0.08);
+  gain.gain.setValueAtTime(0.001, now);
+  gain.gain.exponentialRampToValueAtTime(0.075, now + 0.015);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+  osc.connect(gain).connect(audioCtx.destination);
+  osc.start(now);
+  osc.stop(now + 0.22);
+}
+
+function stopActiveNodes() {
+  activeNodes.forEach(n => { try { n.stop(); } catch (e) {} });
+  activeNodes = [];
+}
+
+function togglePreviewSong() {
+  if (isPreviewing) stopPreview();
+  else startPreview();
+}
+
+function setPreviewButtonsUI(playing) {
+  const bTop = document.getElementById('btnPreviewTop');
+  const bBot = document.getElementById('btnPreviewBot');
+  if (playing) {
+    bTop.textContent = '⏹ Zatrzymaj odsłuch';
+    bTop.classList.add('playing');
+    bBot.textContent = '⏹ Zatrzymaj';
+    bBot.classList.add('playing');
+  } else {
+    bTop.textContent = '▶ Odsłuchaj całość z podkładem';
+    bTop.classList.remove('playing');
+    bBot.textContent = '▶ Odsłuchaj całość';
+    bBot.classList.remove('playing');
+  }
+}
+
+function startPreview() {
+  if (isListening) toggleMic();
+  tuningString = null;
+  updateTunerButtons();
+  ensureAudioCtx();
+  stopPreview();
+
+  const song = getSong();
+  const notes = song.notes;
+  const bpm = parseInt(document.getElementById('selBpm').value, 10) || song.defaultBpm;
+  const beatSec = 60 / bpm;
+  const withBacking = document.getElementById('chkBacking').checked;
+  const t0 = audioCtx.currentTime + 0.08;
+
+  isPreviewing = true;
+  setPreviewButtonsUI(true);
+  setStatus(`Odtwarzam całość: ${song.title} (${song.keyLabel[currentMode]}, ${bpm} BPM)…`, 'success');
+
+  let beatCursor = 0;
+  const beatChords = [];
+  notes.forEach((n, idx) => {
+    const startSec = beatCursor * beatSec;
+    const durSec = n.dur * beatSec;
+    const ch = getTargetChord(n);
+    if (!n.rest) {
+      scheduleViolinNote(getTargetMidi(n), t0 + startSec, durSec * 0.94, 0.145);
+    }
+    const endBeat = Math.ceil(beatCursor + n.dur - 1e-6);
+    for (let b = Math.floor(beatCursor + 1e-6); b < endBeat; b++) {
+      if (!beatChords[b]) beatChords[b] = ch;
+    }
+    const timer = setTimeout(() => {
+      if (!isPreviewing) return;
+      currentIndex = idx;
+      renderAll();
+    }, Math.max(0, (startSec + 0.04) * 1000));
+    previewTimers.push(timer);
+    beatCursor += n.dur;
+  });
+
+  if (withBacking) {
+    const totalBeats = Math.ceil(beatCursor);
+    const bpb = song.beatsPerBar || 4;
+    const pickup = song.pickupBeats || 0;
+    const bUnit = song.beatUnit || 4;
+    let prevCh = null;
+    for (let b = 0; b < totalBeats; b++) {
+      const ch = beatChords[b] || getTargetChord(notes[notes.length - 1]);
+      const changed = prevCh !== null && ch !== prevCh;
+      scheduleBackingBeat(ch, t0 + b * beatSec, beatSec, b, true, changed, bpb, pickup, bUnit);
+      prevCh = ch;
+    }
+  }
+
+  const endTimer = setTimeout(() => {
+    stopPreview();
+    currentIndex = 0;
+    renderAll();
+    setStatus('Koniec odsłuchu! Włącz mikrofon i zagraj nutę po nucie.', 'success');
+  }, (beatCursor * beatSec + 0.35) * 1000);
+  previewTimers.push(endTimer);
+}
+
+function stopPreview() {
+  isPreviewing = false;
+  previewTimers.forEach(t => clearTimeout(t));
+  previewTimers = [];
+  stopActiveNodes();
+  setPreviewButtonsUI(false);
+  renderAll();
+}
+
+function getLiveEffectiveBpm() {
+  const bpm = parseInt(document.getElementById('selBpm').value, 10) || 100;
+  const isSixEight = getSong().beatUnit === 8;
+  return isSixEight ? Math.min(144, bpm) : Math.min(92, bpm);
+}
+function playLiveBackingBeat() {
+  if (!audioCtx || !isListening || tuningString || !document.getElementById('chkBacking').checked) return;
+  const song = getSong();
+  const chordName = getTargetChord(song.notes[currentIndex]);
+  const effectiveBpm = getLiveEffectiveBpm();
+  const bpb = song.beatsPerBar || 4;
+  const bUnit = song.beatUnit || 4;
+  const changed = lastLiveChord !== null && chordName !== lastLiveChord;
+  scheduleBackingBeat(chordName, audioCtx.currentTime + 0.01, 60 / effectiveBpm, backingStep, true, changed, bpb, 0, bUnit);
+  lastLiveChord = chordName;
+  backingStep++;
+}
+function startBacking() {
+  stopBacking();
+  if (!document.getElementById('chkBacking').checked || !isListening || tuningString) return;
+  const bpm = getLiveEffectiveBpm();
+  backingStep = 0;
+  lastLiveChord = null;
+  playLiveBackingBeat();
+  backingTimer = setInterval(playLiveBackingBeat, 60000 / bpm);
+}
+function stopBacking() {
+  if (backingTimer) { clearInterval(backingTimer); backingTimer = null; }
+}
+function toggleBackingOption() {
+  if (isPreviewing) { stopPreview(); startPreview(); }
+  else if (document.getElementById('chkBacking').checked && isListening && !tuningString) startBacking();
+  else stopBacking();
+}
+
+// Algorytm YIN z zakresem dopasowanym do skrzypiec (165 Hz .. 1600 Hz)
+function detectPitchYIN(buf, sampleRate) {
+  const THRESHOLD = 0.14;
+  const size = buf.length;
+  const half = Math.floor(size / 2);
+
+  let rms = 0;
+  for (let i = 0; i < size; i++) rms += buf[i] * buf[i];
+  rms = Math.sqrt(rms / size);
+  if (rms < RMS_THRESHOLD) return -1;
+
+  const minLag = Math.max(2, Math.floor(sampleRate / 1600));
+  const maxLag = Math.min(size - half - 1, Math.floor(sampleRate / 165));
+  if (maxLag <= minLag) return -1;
+
+  const diff = new Float32Array(maxLag + 1);
+  for (let tau = 1; tau <= maxLag; tau++) {
+    let sum = 0;
+    for (let i = 0; i < half; i++) {
+      const d = buf[i] - buf[i + tau];
+      sum += d * d;
+    }
+    diff[tau] = sum;
+  }
+
+  let runningSum = 0;
+  const cmnd = new Float32Array(maxLag + 1);
+  cmnd[0] = 1;
+  for (let tau = 1; tau <= maxLag; tau++) {
+    runningSum += diff[tau];
+    cmnd[tau] = runningSum > 0 ? (diff[tau] * tau) / runningSum : 1;
+  }
+
+  let tauEstimate = -1;
+  for (let tau = minLag; tau <= maxLag; tau++) {
+    if (cmnd[tau] < THRESHOLD) {
+      while (tau + 1 <= maxLag && cmnd[tau + 1] < cmnd[tau]) tau++;
+      tauEstimate = tau;
+      break;
+    }
+  }
+  if (tauEstimate === -1) return -1;
+
+  const t0 = Math.max(1, tauEstimate - 1);
+  const t2 = Math.min(maxLag, tauEstimate + 1);
+  const s0 = cmnd[t0], s1 = cmnd[tauEstimate], s2 = cmnd[t2];
+  const denom = 2 * s1 - s2 - s0;
+  const betterTau = denom !== 0 ? tauEstimate + (s2 - s0) / (2 * denom) : tauEstimate;
+  if (betterTau <= 0) return -1;
+  return sampleRate / betterTau;
+}
+
+function getMedian(arr) {
+  const s = [...arr].sort((a, b) => a - b);
+  return s[Math.floor(s.length / 2)];
+}
+
+function updateLoop(ts) {
+  if (!isListening) return;
+  const dt = lastFrameTime ? ts - lastFrameTime : 16;
+  lastFrameTime = ts;
+
+  analyser.getFloatTimeDomainData(timeBuf);
+  const rawFreq = detectPitchYIN(timeBuf, audioCtx.sampleRate);
+
+  const heardNoteEl = document.getElementById('heardNote');
+  const heardHzEl = document.getElementById('heardHz');
+  const statusEl = document.getElementById('heardStatus');
+  const needleEl = document.getElementById('meterNeedle');
+
+  if (rawFreq > 0) {
+    pitchHistory.push(rawFreq);
+    if (pitchHistory.length > 3) pitchHistory.shift();
+    const freq = getMedian(pitchHistory);
+
+    const detMidiFloat = freqToMidi(freq);
+    const useFlats = tuningString ? false : getUseFlats();
+    const detRounded = Math.round(detMidiFloat);
+    heardNoteEl.textContent = midiToName(detRounded, useFlats).replace('#', '♯').replace('b', '♭');
+    heardHzEl.textContent = ` (${freq.toFixed(1)} Hz)`;
+
+    let targetMidi;
+    if (tuningString) {
+      targetMidi = OPEN_STRINGS.find(s => s.name === tuningString).midi;
+    } else {
+      if (getSong().notes[currentIndex].rest) {
+        currentIndex = nextPlayableIndex(currentIndex + 1, true);
+        renderAll();
+      }
+      targetMidi = getTargetMidi(getSong().notes[currentIndex]);
+    }
+
+    let diffSemi = detMidiFloat - targetMidi;
+    if (!tuningString && document.getElementById('chkOctave').checked) {
+      diffSemi = ((diffSemi + 6) % 12 + 12) % 12 - 6;
+    }
+    const cents = Math.round(diffSemi * 100);
+    const clampedPct = Math.max(2, Math.min(98, 50 + cents * 0.5));
+    needleEl.style.opacity = '1';
+    needleEl.style.left = clampedPct + '%';
+
+    const tol = tuningString ? Math.min(18, TOLERANCE_CENTS) : TOLERANCE_CENTS;
+    if (Math.abs(cents) <= tol) {
+      needleEl.style.background = '#2ecc71';
+      statusEl.className = 'heard-status ok';
+      if (tuningString) {
+        statusEl.textContent = `Nastrojone! (${cents >= 0 ? '+' : ''}${cents}c)`;
+      } else {
+        statusEl.textContent = `Czysto! (${cents >= 0 ? '+' : ''}${cents}c)`;
+        if (ts >= advanceCooldownUntil) {
+          holdAccum += dt;
+          if (holdAccum >= HOLD_REQUIRED_MS) onNoteHit(ts);
+        }
+      }
+    } else {
+      needleEl.style.background = '#ff5e57';
+      statusEl.className = 'heard-status off';
+      if (tuningString) {
+        statusEl.textContent = cents < 0 ? `Podciągnij (${cents}c)` : `Popuść (+${cents}c)`;
+      } else {
+        statusEl.textContent = cents < 0 ? `Za nisko (${cents}c)` : `Za wysoko (+${cents}c)`;
+        holdAccum = Math.max(0, holdAccum - dt * 1.4);
+      }
+    }
+  } else {
+    pitchHistory = [];
+    heardNoteEl.textContent = '—';
+    heardHzEl.textContent = '';
+    needleEl.style.opacity = '0';
+    statusEl.className = 'heard-status';
+    statusEl.textContent = tuningString ? 'Pociągnij pustą strunę…' : 'Zagraj wskazaną nutę…';
+    holdAccum = Math.max(0, holdAccum - dt * 1.4);
+  }
+
+  document.getElementById('holdBar').style.width = tuningString ? '0%' : (Math.min(100, (holdAccum / HOLD_REQUIRED_MS) * 100) + '%');
+  rafId = requestAnimationFrame(updateLoop);
+}
+
+function onNoteHit(ts) {
+  playSuccessChime();
+  completed.add(currentIndex);
+  holdAccum = 0;
+  advanceCooldownUntil = ts + 380;
+
+  const card = document.getElementById('stageCard');
+  card.classList.remove('hit-flash');
+  void card.offsetWidth;
+  card.classList.add('hit-flash');
+
+  const notes = getSong().notes;
+  let nextIdx = -1;
+  for (let i = currentIndex + 1; i < notes.length; i++) {
+    if (!notes[i].rest) { nextIdx = i; break; }
+  }
+  if (nextIdx >= 0) {
+    currentIndex = nextIdx;
+    setStatus('Świetnie! Kolejna nuta.', 'success');
+  } else {
+    setStatus(`Brawo! Zagrałeś całe „${getSong().title}”!`, 'success');
+    currentIndex = nextPlayableIndex(0, true);
+  }
+  renderAll();
+}
+
+function skipNote() {
+  if (isPreviewing) stopPreview();
+  tuningString = null;
+  updateTunerButtons();
+  holdAccum = 0;
+  currentIndex = nextPlayableIndex(currentIndex + 1, true);
+  renderAll();
+}
+function restartSong() {
+  if (isPreviewing) stopPreview();
+  tuningString = null;
+  updateTunerButtons();
+  completed.clear();
+  currentIndex = 0;
+  holdAccum = 0;
+  setStatus('Zaczynamy od początku!', '');
+  renderAll();
+}
+function setStatus(txt, cls) {
+  const el = document.getElementById('statusMsg');
+  el.textContent = txt;
+  el.className = 'msg ' + (cls || '');
+}
+
+async function toggleMic() {
+  if (isPreviewing) stopPreview();
+  const btn = document.getElementById('btnStart');
+  if (isListening) {
+    isListening = false;
+    stopBacking();
+    if (rafId) cancelAnimationFrame(rafId);
+    if (micStream) micStream.getTracks().forEach(t => t.stop());
+    btn.textContent = 'Włącz mikrofon i zaczynamy';
+    btn.classList.remove('listening');
+    document.getElementById('heardStatus').textContent = 'Mikrofon wyłączony';
+    return;
+  }
+
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    setStatus('Przeglądarka blokuje mikrofon. Otwórz plik przez HTTPS (np. Netlify Drop / GitHub Pages) albo localhost.', 'error');
+    return;
+  }
+
+  try {
+    ensureAudioCtx();
+    micStream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+    });
+    const src = audioCtx.createMediaStreamSource(micStream);
+    analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 2048;
+    timeBuf = new Float32Array(analyser.fftSize);
+    src.connect(analyser);
+
+    isListening = true;
+    lastFrameTime = 0;
+    holdAccum = 0;
+    pitchHistory = [];
+    btn.textContent = 'Zatrzymaj nasłuchiwanie';
+    btn.classList.add('listening');
+    if (!tuningString && getSong().notes[currentIndex].rest) {
+      currentIndex = nextPlayableIndex(currentIndex + 1, true);
+      renderAll();
+    }
+    setStatus(
+      tuningString
+        ? `Mikrofon aktywny! Stroisz strunę ${tuningString}.`
+        : 'Mikrofon aktywny! Zagraj nutę zaznaczoną na pięciolinii.',
+      ''
+    );
+    if (!tuningString) startBacking();
+    rafId = requestAnimationFrame(updateLoop);
+  } catch (err) {
+    setStatus('Brak dostępu do mikrofonu: ' + err.message, 'error');
+  }
+}
+
+updateCalib();
+updateTunerButtons();
+renderAll();
+</script>
+</body>
+</html>
